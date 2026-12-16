@@ -24,7 +24,7 @@
   },
   "mouse": {
     "scroll_interval": 0.08,
-    "scroll_deadzone": 0.065,
+    "scroll_deadzone": 0.13,
     "swipe_cooldown": 0.85,
     "tab_right": [
       "ctrl",
@@ -36,12 +36,15 @@
       "tab"
     ],
     "speed": 850,
-    "deadzone": 0.19,
     "thumb_click": 0.32,
     "thumb_release": 0.14,
     "click_interval": 0.35,
     "axis_ratio": 1.2,
-    "scroll_steps": 3
+    "scroll_steps": 3,
+    "radius": 0.16,
+    "gain": 1.25,
+    "jitter_px": 1.8,
+    "scroll_delay": 0.23
   },
   "drawing": {
     "width": 6,
@@ -86,68 +89,68 @@
   },
   "bindings": {
     "volume": {
-      "mode": "1",
+      "mode": "3",
       "pose": "*000",
       "description": "Écarter pouce et index"
     },
     "pointer": {
-      "mode": "2",
+      "mode": "1",
       "pose": "1000",
-      "description": "Index · diriger, pouce écarté · clic"
+      "description": "Index · suivre, dépasser pour accélérer"
     },
     "scroll": {
-      "mode": "2",
+      "mode": "1",
       "pose": "1100",
-      "description": "Deux doigts ↕ défilement",
+      "description": "Deux doigts · haut ↓ / bas ↑",
       "pinch": false
     },
     "desktop": {
-      "mode": "2",
+      "mode": "1",
       "pose": "1111",
       "description": "Paume ↔ changer de bureau"
     },
     "shazam": {
-      "mode": "3",
+      "mode": "4",
       "pose": "1001",
       "hold": 0.8,
       "description": "Index + auriculaire · ouvrir/fermer Shazam"
     },
     "cube": {
-      "mode": "4",
+      "mode": "5",
       "hands": 2,
       "description": "Deux mains · tourner et zoomer"
     },
     "draw": {
-      "mode": "5",
+      "mode": "2",
       "pose": "****",
       "pinch": true,
       "description": "Pincer · tracer, relâcher · lever"
     },
     "erase": {
-      "mode": "5",
+      "mode": "2",
       "pose": "1100",
       "description": "Index + majeur · gommer",
       "pinch": false
     },
     "tabs": {
-      "mode": "2",
+      "mode": "1",
       "pose": "1100",
       "pinch": false,
       "description": "Deux doigts ↔ onglet"
     },
     "color": {
-      "mode": "5",
+      "mode": "2",
       "pose": "1001",
       "hold": 0.45,
       "description": "Index + auriculaire · couleur",
       "pinch": false
     },
     "clear": {
-      "mode": "5",
-      "pose": "1111",
+      "mode": "2",
+      "pose": "111*",
       "description": "Paume droite rapide ↔ effacer tout",
-      "distance": 0.25,
-      "seconds": 0.4,
+      "distance": 0.16,
+      "seconds": 0.48,
       "pinch": false
     },
     "voice": {
@@ -157,7 +160,7 @@
       "description": "Paume droite · chat vocal"
     }
   },
-  "start": "5",
+  "start": "2",
   "window": {
     "width": 0.88,
     "height": 0.82,
@@ -170,36 +173,42 @@
   },
   "modes": {
     "1": {
-      "title": "Volume",
+      "title": "Souris et bureaux",
       "pose": "1000",
-      "description": "Index"
+      "description": "Index",
+      "intent": "mouse"
     },
     "2": {
-      "title": "Souris et bureaux",
+      "title": "Dessin",
       "pose": "1100",
-      "description": "Index + majeur"
+      "description": "Index + majeur",
+      "intent": "drawing"
     },
     "3": {
-      "title": "Shazam",
+      "title": "Volume",
       "pose": "1110",
-      "description": "3 doigts"
+      "description": "3 doigts",
+      "intent": "volume"
     },
     "4": {
-      "title": "Cube 3D",
+      "title": "Shazam",
       "pose": "1111",
       "description": "4 doigts, pouce replié",
-      "thumb": false
+      "thumb": false,
+      "intent": "shazam"
     },
     "5": {
-      "title": "Dessin",
+      "title": "Cube 3D",
       "pose": "1111",
       "description": "5 doigts",
-      "thumb": true
+      "thumb": true,
+      "intent": "cube"
     },
     "0": {
       "title": "Codex",
       "pose": "1001",
-      "description": "Index + auriculaire"
+      "description": "Index + auriculaire",
+      "intent": "voice"
     }
   },
   "cube": {

@@ -38,7 +38,7 @@ class StudioTests(unittest.TestCase):
             self.ctrl.step({'Right': left}, self.image.shape, 0)
             self.ctrl.step({'Right': left}, self.image.shape, .8)
             self.assertEqual(self.ctrl.mode, mode)
-            self.assertEqual(self.ctrl.armed, mode in '1230')
+            self.assertEqual(self.ctrl.armed, mode in '1340')
             self.ctrl.step({}, self.image.shape, 1)
         self.mac.click_at.assert_not_called()
 
@@ -72,7 +72,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(len(d.strokes[-1][1]),129)
 
     def test_desktop(self):
-        self.ctrl.select('2')
+        self.ctrl.select('1')
         for t,x in [(0,50),(.6,50),(.7,75),(.8,110)]:
             self.step(t,'1111',False,x)
         self.mac.desktop.assert_called_once()
@@ -119,7 +119,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(len(self.ctrl.intent.strokes),1)
 
     def test_mouse(self):
-        self.ctrl.select('2')
+        self.ctrl.select('1')
         gui = self.mac.ready.return_value
         gui.size.return_value = (1000,500)
         gui.position.return_value = (400,300)
@@ -127,7 +127,12 @@ class StudioTests(unittest.TestCase):
         p[4] = p[5]
         self.ctrl.step({'Left':p},self.image.shape,0)
         self.ctrl.step({'Left':p},self.image.shape,.04)
-        self.mac.move.assert_called_once_with((400,266))
+        self.mac.move.assert_not_called()
+        p[:,0] += 10
+        self.ctrl.step({'Left':p},self.image.shape,.06)
+        self.mac.move.assert_called_once_with((450,300))
+        self.ctrl.step({'Left':p},self.image.shape,.08)
+        self.assertEqual(self.mac.move.call_count,1)
         p[4,0] += 25
         for t in (.1,.2):
             self.ctrl.step({'Left':p},self.image.shape,t)
@@ -139,18 +144,40 @@ class StudioTests(unittest.TestCase):
         self.step(3,None)
         self.assertTrue(self.ctrl.armed)
 
+    def test_acceleration_and_recenter(self):
+        self.ctrl.select('1')
+        gui = self.mac.ready.return_value
+        gui.size.return_value = (1000,500)
+        gui.position.return_value = (400,300)
+        for t, x in [(0,100),(.04,150),(.08,150)]:
+            self.step(t,'1000',False,x)
+        self.assertEqual(self.mac.move.call_count,2)
+        self.assertGreater(self.mac.move.call_args.args[0][0],400)
+        self.assertTrue(self.ctrl.intent.render(self.image).any())
+        self.step(.1,'0000')
+        self.step(.2,'1000',False,150)
+        self.assertEqual(self.mac.move.call_count,2)
+
+    def test_short_clear_and_undo(self):
+        self.step(0,'1000',True)
+        self.step(.2,'1111',False,50)
+        self.step(.5,'1110',False,95)
+        self.assertFalse(self.ctrl.intent.strokes)
+        self.ctrl.key('u',self.image.shape)
+        self.assertEqual(len(self.ctrl.intent.strokes),1)
+
     def test_vertical_scroll_only(self):
-        self.ctrl.select('2')
-        for i, dy in enumerate((0, 0, -30, -30, 5)):
+        self.ctrl.select('1')
+        for i, dy in enumerate((0, 0, 0, 0, 0, 50, 100, 100)):
             p = hand('1100', 90+i*2)
             p[:,1] += dy
             self.ctrl.step({'Left':p}, self.image.shape, i*.1)
-        self.assertEqual([call.args[0] for call in self.mac.scroll.call_args_list], [3,-3])
+        self.assertEqual([call.args[0] for call in self.mac.scroll.call_args_list], [-3,-3,3,3])
         self.mac.tabs.assert_not_called()
         self.mac.desktop.assert_not_called()
 
     def test_swipe_isolation(self):
-        self.ctrl.select('2')
+        self.ctrl.select('1')
         for i,(pose,x) in enumerate([('1111',30),('1111',100),('1100',150),('1100',80)]):
             self.step(i*.1,pose,False,x)
         self.mac.desktop.assert_called_once()
@@ -163,7 +190,7 @@ class StudioTests(unittest.TestCase):
         for t in (0,1,2):
             self.step(t,'1111')
         self.mac.voice.assert_called_once()
-        self.ctrl.select('3')
+        self.ctrl.select('4')
         for t in (3,4,5):
             self.step(t,'1001')
         self.step(6,'0000')
@@ -183,17 +210,17 @@ class StudioTests(unittest.TestCase):
         self.assertFalse(self.ctrl.intent.render(self.image,True)[50,100].any())
 
     def test_volume(self):
-        self.ctrl.select('1')
+        self.ctrl.select('3')
         self.step(0,'1000')
         self.mac.volume.assert_called_once()
         self.mac.volume.return_value = 76
         self.step(.6,'1000',True)
         self.assertEqual(self.ctrl.intent.actual,76)
-        self.ctrl.select('2')
+        self.ctrl.select('1')
         self.assertTrue(self.ctrl.armed)
 
     def test_cube(self):
-        self.ctrl.select('4')
+        self.ctrl.select('5')
         self.ctrl.step({'Right':hand('1110'),'Left':hand('1110',180)}, self.image.shape, 0)
         self.assertTrue(self.ctrl.intent.render(self.image).any())
         self.assertIsNone(self.ctrl.candidate)

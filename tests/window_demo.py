@@ -16,7 +16,7 @@ for size in ('800x540','1100x700'):
     for mode in ctrl.intents:
         ctrl.select(mode)
         frame = ctrl.step({}, image.shape, 0)
-        if mode == '1':
+        if mode == '3':
             ctrl.intent.target = ctrl.intent.actual = 100
         for state in (State.ACTIVE, State.SELECTING):
             ctrl.state = state

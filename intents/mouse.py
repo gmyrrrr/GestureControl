@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 from .base import Intent
 
@@ -12,30 +13,71 @@ class Mouse(Intent):
         self.last = None
         self.thumb = None
         self.pressed = False
-        self.detail = 'Index · direction'
+        self.center = None
+        self.boost = False
+        self.detail = 'Lever l’index pour centrer'
 
     def two_fingers(self, f):
         c, t = self.cfg['mouse'], self.cfg['tracking']
-        # Measure travel, not position. A stationary hand never scrolls.
         point = f.hand[[8, 12], :2].mean(axis=0)
+        if not self.fingers:
+            self.two_since = f.now
         self.fingers = [(time, pos) for time, pos in self.fingers
                         if f.now-time <= t['swipe_seconds']]
-        if not self.fingers:
-            self.axis = None
         self.fingers.append((f.now, point))
         dx, dy = point-self.fingers[0][1]
-        ratio = c['axis_ratio']
-        if self.axis is None:
-            if 'tabs' in f.active and abs(dx) >= t['swipe_distance']*f.width and abs(dx) > ratio*abs(dy):
-                self.axis = 'tabs'
-                if self.ready('tabs', f.now, c['swipe_cooldown']):
-                    return self.mac.tabs(dx, c)
-            elif 'scroll' in f.active and abs(dy) >= c['scroll_deadzone']*f.height and abs(dy) > ratio*abs(dx):
-                self.axis = 'scroll'
-        if self.axis == 'scroll' and abs(dy) >= c['scroll_deadzone']*f.height:
+        if self.axis == 'tabs':
+            return
+        # Give horizontal swipes priority before starting a sustained scroll.
+        if (self.axis is None and 'tabs' in f.active and abs(dx) >= t['swipe_distance']*f.width
+                and abs(dx) > c['axis_ratio']*abs(dy)):
+            self.axis = 'tabs'
+            if self.ready('tabs', f.now, c['swipe_cooldown']):
+                return self.mac.tabs(dx, c)
+            return
+        offset = point[1]/f.height-.5
+        if abs(offset) <= c['scroll_deadzone']:
+            self.axis = None
+            return
+        if 'scroll' in f.active and f.now-self.two_since >= c['scroll_delay']:
+            self.axis = 'scroll'
+            self.detail = 'Défilement ↓' if offset < 0 else 'Défilement ↑'
             if self.ready('scroll', f.now, c['scroll_interval']):
-                self.fingers = [(f.now, point)]
-                return self.mac.scroll(c['scroll_steps'] if dy < 0 else -c['scroll_steps'])
+                return self.mac.scroll(-c['scroll_steps'] if offset < 0 else c['scroll_steps'])
+
+    def follow(self, f, gui, dt):
+        c = self.cfg['mouse']
+        tip = f.hand[8,:2].copy()
+        if self.center is None:
+            self.center = self.previous = tip
+            self.radius = min(f.width, f.height)*c['radius']
+            return
+        offset = tip-self.center
+        distance = np.linalg.norm(offset)
+        strength = np.clip(distance/self.radius-1, 0., 1.)
+        self.boost = strength > 0
+        self.detail = 'Accélération' if self.boost else 'Suivi · pouce écarté pour cliquer'
+        # Relative motion inside the ring, plus velocity proportional to overshoot.
+        delta = tip-self.previous
+        size = np.asarray(gui.size())
+        motion = np.zeros(2)
+        if np.linalg.norm(delta) >= c['jitter_px']:
+            motion = delta*c['gain']*size[0]/f.width
+            self.previous = tip
+        if self.boost:
+            motion += offset/distance * strength*c['speed']*dt
+        if motion.any():
+            target = np.array(gui.position()) + motion
+            self.mac.move(tuple(map(int, np.clip(target.round(), 2, size-3))))
+
+    def render(self, image):
+        if self.center is not None:
+            center = tuple(map(int, self.center))
+            color = (70,185,255) if self.boost else (170,245,95)
+            cv2.circle(image, center, round(self.radius), color, 2, cv2.LINE_AA)
+            cv2.circle(image, center, 3, color, -1)
+            cv2.line(image, center, tuple(map(int, self.previous)), color, 1, cv2.LINE_AA)
+        return image
 
     def update(self, f):
         c = self.cfg['mouse']
@@ -47,7 +89,8 @@ class Mouse(Intent):
             self.fingers.clear()
             self.axis = None
         if 'pointer' not in f.active:
-            self.last = self.thumb = None
+            self.last = self.thumb = self.center = None
+            self.boost = False
             self.pressed = False
             self.detail = 'Curseur arrêté'
             if two:
@@ -65,8 +108,10 @@ class Mouse(Intent):
         dt = min(.08, f.now-self.last) if self.last is not None else 0
         self.last = f.now
         gui = self.mac.ready()
-        if delta <= c['thumb_release']:
+        if self.pressed and delta <= c['thumb_release']:
             self.pressed = False
+            self.center = None
+            self.boost = False
         if delta >= c['thumb_click'] and not self.pressed:
             self.pressed = True
             if self.ready('click', f.now, c['click_interval']):
@@ -75,15 +120,7 @@ class Mouse(Intent):
         if self.pressed or delta > c['thumb_release']:
             return
 
-        # Index direction relative to its knuckle, independent of wrist position.
-        direction = (p[8,:2]-p[5,:2])/palm
-        direction[np.abs(direction) < c['deadzone']] = 0
-        direction /= max(1., np.linalg.norm(direction))
-        self.detail = 'Index · direction'
-        if dt and direction.any():
-            size = np.array(gui.size())
-            target = np.array(gui.position()) + dt*c['speed']*direction
-            self.mac.move(tuple(map(int, np.clip(target.round(), 2, size-3))))
+        self.follow(f, gui, dt)
 
     def key(self, key, armed, root, shape):
         if armed and key == self.cfg['keys']['test']:

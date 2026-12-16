@@ -20,6 +20,7 @@ class Pen:
 class Drawing(Intent):
     def __init__(self, cfg, mac):
         self.strokes = []
+        self.cleared = None
         self.color = 0
         self.white = cfg['drawing']['background'] == 'white'
         self.layer = None
@@ -61,9 +62,11 @@ class Drawing(Intent):
 
     def clear(self, direction=None):
         self.pens.clear()
-        self.strokes.clear()
+        if self.strokes:
+            self.cleared = self.strokes
+            self.strokes = []
         self.layer = None
-        return 'Dessin effacé'
+        return f"Dessin effacé · {self.cfg['keys']['undo'].upper()} pour restaurer"
 
     def trace(self, side, hand, kind, now):
         if kind is None:
@@ -126,6 +129,9 @@ class Drawing(Intent):
             c['width'] = clamp(c['width'] + (1 if key in keys['increase'] else -1), 1, c['max_width'])
         elif key == keys['undo'] and self.strokes:
             self.strokes.pop()
+            self.layer = None
+        elif key == keys['undo'] and self.cleared:
+            self.strokes, self.cleared = self.cleared, None
             self.layer = None
         elif key == keys['clear']:
             return self.clear()

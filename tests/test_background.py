@@ -16,7 +16,7 @@ class BackgroundTests(unittest.TestCase):
     def test_camera_recovery_without_window(self, camera, tracker):
         ctrl = Controller(load(), Mock())
         ctrl.cfg['camera'].update(read_failures=1, retry_seconds=0)
-        ctrl.select('2')
+        ctrl.select('1')
         frames, done = Queue(1), Event()
         image = np.zeros((200,250,3), np.uint8)
         camera.return_value.read.side_effect = [(False,None),(True,image),(True,image)]
@@ -36,7 +36,7 @@ class BackgroundTests(unittest.TestCase):
     def test_swipe_back_while_window_hidden(self):
         from gesture_control import process
         ctrl = Controller(load(), Mock())
-        ctrl.select('2')
+        ctrl.select('1')
         for t,x in ((0,30),(.2,110),(1.3,110),(1.5,30)):
             process(ctrl, np.zeros((200,250,3), np.uint8),
                     {'Left': hand('1111',x)}, t, Queue())
