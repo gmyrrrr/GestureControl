@@ -16,15 +16,15 @@ class BackgroundTests(unittest.TestCase):
     def test_camera_recovery_without_window(self, camera, tracker):
         ctrl = Controller(load(), Mock())
         ctrl.cfg['camera'].update(read_failures=1, retry_seconds=0)
-        ctrl.select('3')
+        ctrl.select('2')
         frames, done = Queue(1), Event()
         image = np.zeros((200,250,3), np.uint8)
         camera.return_value.read.side_effect = [(False,None),(True,image),(True,image)]
         def detect(_):
             if tracker.return_value.detect.call_count == 1:
-                return {'Right': hand('1111',50)}
+                return {'Left': hand('1111',50)}
             done.set()
-            return {'Right': hand('1111',130)}
+            return {'Left': hand('1111',130)}
         tracker.return_value.detect.side_effect = detect
         with self.assertLogs(level='ERROR'):
             capture(ctrl, frames, Queue(), done)
@@ -36,10 +36,10 @@ class BackgroundTests(unittest.TestCase):
     def test_swipe_back_while_window_hidden(self):
         from gesture_control import process
         ctrl = Controller(load(), Mock())
-        ctrl.select('3')
+        ctrl.select('2')
         for t,x in ((0,30),(.2,110),(1.3,110),(1.5,30)):
             process(ctrl, np.zeros((200,250,3), np.uint8),
-                    {'Right': hand('1111',x)}, t, Queue())
+                    {'Left': hand('1111',x)}, t, Queue())
         first, second = ctrl.mac.desktop.call_args_list
         self.assertGreater(first.args[0],0)
         self.assertLess(second.args[0],0)

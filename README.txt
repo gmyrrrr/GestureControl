@@ -12,11 +12,12 @@ NAVIGATION DIRECTE
 Départ en dessin. Montrer uniquement la main gauche pendant 0,65 s sans
 pincer. Le mode est directement opérationnel, sans geste d’activation.
 Le panneau affiche les doigts détectés à gauche (G) et à droite (D).
-Si les mains sont inversées, régler navigation.swap_hands sur true et taper R.
+La caméra inverse les mains. navigation.swap_hands vaut true pour compenser.
+Sur une caméra sans inversion, choisir false puis taper R.
 
 1  Volume     Index
-2  Souris     Index et majeur
-3  Bureaux    Index, majeur et annulaire
+2  Souris et bureaux     Index et majeur
+3  Shazam    Index, majeur et annulaire
 4  Cube 3D    Quatre doigts, pouce replié
 5  Dessin     Cinq doigts, pouce écarté
 0  Codex      Index et auriculaire
@@ -30,14 +31,14 @@ UTILISATION
 Volume — Replier majeur, annulaire et auriculaire. Écarter le pouce de l’index.
 La jauge verte indique la cible, la jaune la dernière valeur relue sur le Mac.
 Le bandeau est intégré à l’application. T relit le volume de sortie.
-Souris — Garder le poignet fixe. Pointer avec l’index, pouce replié.
+Souris et bureaux — Garder le poignet fixe. Pointer avec l’index, pouce replié.
 Le curseur avance dans la direction indiquée. Fermer le poing pour arrêter.
 Écarter le pouce en gardant l’index tendu pour cliquer à la position actuelle.
-Ramener le pouce pour reprendre le déplacement. Lever deux doigts et
-monter ou descendre pour défiler. Balayer horizontalement la main ouverte
-pour envoyer Ctrl+Tab ou Ctrl+Maj+Tab à l’application au premier plan.
-Bureaux — Balayer main ouverte pour Ctrl+flèche (plusieurs espaces requis).
-Index et auriculaire droits levés 0,8 s lancent le script Shazam configuré.
+Ramener le pouce pour reprendre le déplacement. Avec index et majeur levés, balayer
+verticalement pour défiler ou horizontalement pour changer d’onglet.
+Relâcher les deux doigts entre deux changements d’onglet.
+Balayer horizontalement la main ouverte pour changer de bureau (Ctrl+flèche).
+Shazam — Index et auriculaire droits levés 0,8 s lancent le script Shazam configuré.
 Relâcher et refaire ce geste pour arrêter cette instance uniquement.
 Le suivi continue fenêtre masquée ou sur un autre bureau tant que l’application
 reste ouverte et que le Mac est éveillé. Une lecture caméra interrompue
@@ -59,7 +60,7 @@ pendant 0,18 s pour gommer. Index et auriculaire pendant 0,45 s pour passer
 CLAVIER DE SECOURS (fenêtre active)
 
 0 à 5 modes, T lire le volume ou tester la souris active,
-K lancer ou arrêter Shazam en mode Bureaux actif, R recharger, Q ou Échap quitter.
+K lancer ou arrêter Shazam en mode Shazam, R recharger, Q ou Échap quitter.
 Dessin — 6 à 9 couleurs, +/- taille, U annuler, C tout effacer, B fond blanc
 ou caméra, S exporter dans drawings/ sur fond blanc sans image de la caméra.
 

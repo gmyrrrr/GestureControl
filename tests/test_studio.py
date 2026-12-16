@@ -27,7 +27,7 @@ class StudioTests(unittest.TestCase):
         self.image = np.zeros((200, 250, 3), np.uint8)
 
     def step(self, t, pose, pinch=False, x=100):
-        hands = {} if not pose else {'Right': hand(pose, x, pinch)}
+        hands = {} if not pose else {'Left': hand(pose, x, pinch)}
         return self.ctrl.step(hands,self.image.shape,t)
 
     def test_left_modes(self):
@@ -35,8 +35,8 @@ class StudioTests(unittest.TestCase):
             left = hand(rule['pose'])
             if mode == '4':
                 left[4] = left[5]
-            self.ctrl.step({'Left': left}, self.image.shape, 0)
-            self.ctrl.step({'Left': left}, self.image.shape, .8)
+            self.ctrl.step({'Right': left}, self.image.shape, 0)
+            self.ctrl.step({'Right': left}, self.image.shape, .8)
             self.assertEqual(self.ctrl.mode, mode)
             self.assertEqual(self.ctrl.armed, mode in '1230')
             self.ctrl.step({}, self.image.shape, 1)
@@ -44,7 +44,7 @@ class StudioTests(unittest.TestCase):
 
     def test_two_pens_and_clear(self):
         for i in range(3):
-            hands = {'Left': hand('1000',40+i,True), 'Right': hand('1000',180+i,True)}
+            hands = {'Right': hand('1000',40+i,True), 'Left': hand('1000',180+i,True)}
             self.ctrl.step(hands, self.image.shape, i*.1)
         d = self.ctrl.intent
         self.assertEqual(len(d.strokes),2)
@@ -67,12 +67,12 @@ class StudioTests(unittest.TestCase):
         for i,t in enumerate(np.linspace(0,2*np.pi,41)):
             p = hand('1000',100,True)
             p[4,:2] = p[8,:2] = [100+35*np.cos(t),60+35*np.sin(t)]
-            self.ctrl.step({'Right':p},self.image.shape,2+i*.03)
-        self.ctrl.step({'Right':p},self.image.shape,4)
+            self.ctrl.step({'Left':p},self.image.shape,2+i*.03)
+        self.ctrl.step({'Left':p},self.image.shape,4)
         self.assertEqual(len(d.strokes[-1][1]),129)
 
     def test_desktop(self):
-        self.ctrl.select('3')
+        self.ctrl.select('2')
         for t,x in [(0,50),(.6,50),(.7,75),(.8,110)]:
             self.step(t,'1111',False,x)
         self.mac.desktop.assert_called_once()
@@ -125,19 +125,37 @@ class StudioTests(unittest.TestCase):
         gui.position.return_value = (400,300)
         p = hand('1000')
         p[4] = p[5]
-        self.ctrl.step({'Right':p},self.image.shape,0)
-        self.ctrl.step({'Right':p},self.image.shape,.04)
+        self.ctrl.step({'Left':p},self.image.shape,0)
+        self.ctrl.step({'Left':p},self.image.shape,.04)
         self.mac.move.assert_called_once_with((400,266))
         p[4,0] += 25
         for t in (.1,.2):
-            self.ctrl.step({'Right':p},self.image.shape,t)
+            self.ctrl.step({'Left':p},self.image.shape,t)
         self.mac.click_at.assert_called_once_with((400,300))
         self.assertEqual(self.mac.move.call_count,1)
-        self.step(.3,'1111')
-        self.step(.5,'1111',False,190)
+        self.step(.3,'1100')
+        self.step(.5,'1100',False,190)
         self.mac.tabs.assert_called_once()
         self.step(3,None)
         self.assertTrue(self.ctrl.armed)
+
+    def test_vertical_scroll_only(self):
+        self.ctrl.select('2')
+        for i, dy in enumerate((0, 0, -30, -30, 5)):
+            p = hand('1100', 90+i*2)
+            p[:,1] += dy
+            self.ctrl.step({'Left':p}, self.image.shape, i*.1)
+        self.assertEqual([call.args[0] for call in self.mac.scroll.call_args_list], [3,-3])
+        self.mac.tabs.assert_not_called()
+        self.mac.desktop.assert_not_called()
+
+    def test_swipe_isolation(self):
+        self.ctrl.select('2')
+        for i,(pose,x) in enumerate([('1111',30),('1111',100),('1100',150),('1100',80)]):
+            self.step(i*.1,pose,False,x)
+        self.mac.desktop.assert_called_once()
+        self.mac.tabs.assert_called_once()
+        self.mac.scroll.assert_not_called()
 
     def test_voice_and_shazam(self):
         self.ctrl.select('0')
@@ -161,7 +179,7 @@ class StudioTests(unittest.TestCase):
     def test_pinch_with_extended_fingers(self):
         p = hand('1111',pinch=True)
         p[4,2] = 40
-        self.ctrl.step({'Right':p},self.image.shape,0)
+        self.ctrl.step({'Left':p},self.image.shape,0)
         self.assertFalse(self.ctrl.intent.render(self.image,True)[50,100].any())
 
     def test_volume(self):
@@ -171,11 +189,11 @@ class StudioTests(unittest.TestCase):
         self.mac.volume.return_value = 76
         self.step(.6,'1000',True)
         self.assertEqual(self.ctrl.intent.actual,76)
-        self.ctrl.select('3')
+        self.ctrl.select('2')
         self.assertTrue(self.ctrl.armed)
 
     def test_cube(self):
         self.ctrl.select('4')
-        self.ctrl.step({'Left':hand('1110'),'Right':hand('1110',180)}, self.image.shape, 0)
+        self.ctrl.step({'Right':hand('1110'),'Left':hand('1110',180)}, self.image.shape, 0)
         self.assertTrue(self.ctrl.intent.render(self.image).any())
         self.assertIsNone(self.ctrl.candidate)

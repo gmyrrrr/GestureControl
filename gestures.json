@@ -23,8 +23,8 @@
     "deadband": 4
   },
   "mouse": {
-    "scroll_interval": 0.18,
-    "scroll_deadzone": 0.12,
+    "scroll_interval": 0.08,
+    "scroll_deadzone": 0.065,
     "swipe_cooldown": 0.85,
     "tab_right": [
       "ctrl",
@@ -39,7 +39,9 @@
     "deadzone": 0.19,
     "thumb_click": 0.32,
     "thumb_release": 0.14,
-    "click_interval": 0.35
+    "click_interval": 0.35,
+    "axis_ratio": 1.2,
+    "scroll_steps": 3
   },
   "drawing": {
     "width": 6,
@@ -96,10 +98,11 @@
     "scroll": {
       "mode": "2",
       "pose": "1100",
-      "description": "Deux doigts · défilement vertical"
+      "description": "Deux doigts ↕ défilement",
+      "pinch": false
     },
     "desktop": {
-      "mode": "3",
+      "mode": "2",
       "pose": "1111",
       "description": "Paume ↔ changer de bureau"
     },
@@ -128,9 +131,9 @@
     },
     "tabs": {
       "mode": "2",
-      "pose": "1111",
+      "pose": "1100",
       "pinch": false,
-      "description": "Paume ↔ changer d’onglet"
+      "description": "Deux doigts ↔ onglet"
     },
     "color": {
       "mode": "5",
@@ -163,7 +166,7 @@
   "navigation": {
     "select_hold": 0.65,
     "thumb_spread": 0.85,
-    "swap_hands": false
+    "swap_hands": true
   },
   "modes": {
     "1": {
@@ -172,12 +175,12 @@
       "description": "Index"
     },
     "2": {
-      "title": "Souris",
+      "title": "Souris et bureaux",
       "pose": "1100",
       "description": "Index + majeur"
     },
     "3": {
-      "title": "Bureaux",
+      "title": "Shazam",
       "pose": "1110",
       "description": "3 doigts"
     },
