@@ -11,7 +11,7 @@ class Mac:
     def ready(self):
         if self.gui is None:
             import pyautogui
-            self.gui=pyautogui; self.gui.PAUSE=.01; self.gui.FAILSAFE=True
+            self.gui=pyautogui; self.gui.PAUSE=0; self.gui.FAILSAFE=True
         try:
             from Quartz import AXIsProcessTrusted
             if not AXIsProcessTrusted(): raise PermissionError('Accessibility permission missing (Terminal or launcher)')
@@ -27,7 +27,12 @@ class Mac:
         value=int(value)
         actual=int(self.osa(f'set volume output volume {value}\noutput volume of (get volume settings)'))
         if abs(actual-value)>2: raise RuntimeError(f'Volume requested {value}%, read {actual}% (output may be fixed)')
-        return f'VERIFIED volume {actual}%'
+        return actual
+
+    def tabs(self, dx, cfg):
+        self.ready().hotkey(*cfg['tab_right' if dx > 0 else 'tab_left'])
+        return 'Raccourci envoyé · onglet ' + ('suivant' if dx > 0 else 'précédent')
+
     def move(self,xy):
         g=self.ready(); g.moveTo(*xy); actual=g.position()
         if max(abs(actual[i]-xy[i]) for i in (0,1))>12: raise RuntimeError(f'Cursor mismatch: target {xy}, actual {tuple(actual)}')

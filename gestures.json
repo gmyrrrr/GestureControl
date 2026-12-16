@@ -1,19 +1,208 @@
 {
-  "camera": {"index": 0, "width": 960, "height": 540, "confidence": 0.6},
-  "tracking": {"finger_cosine": -0.72, "pinch_on": 0.30, "pinch_off": 0.43, "smoothing": 0.35, "swipe_distance": 0.22, "swipe_seconds": 0.65},
-  "volume": {"min_ratio": 0.20, "max_ratio": 1.25, "interval": 0.40, "deadband": 4},
-  "mouse": {"margin": 0.12, "scroll_interval": 0.18, "scroll_deadzone": 0.12},
-  "drawing": {"width": 6, "background": "camera", "colors_bgr": [[70,255,255],[255,180,40],[180,60,255],[80,255,100]], "eraser_width": 30},
-  "shazam": {"folder": "~/Documents/Projects/Shazam", "script": "karaoke.py", "python": ".venv/bin/python"},
+  "camera": {
+    "index": 0,
+    "width": 960,
+    "height": 540,
+    "confidence": 0.6
+  },
+  "tracking": {
+    "finger_cosine": -0.72,
+    "pinch_on": 0.3,
+    "pinch_off": 0.43,
+    "smoothing": 0.35,
+    "swipe_distance": 0.22,
+    "swipe_seconds": 0.65
+  },
+  "volume": {
+    "min_ratio": 0.2,
+    "max_ratio": 1.25,
+    "interval": 0.4,
+    "deadband": 4
+  },
+  "mouse": {
+    "margin": 0.23,
+    "scroll_interval": 0.18,
+    "scroll_deadzone": 0.12,
+    "slow": 0.26,
+    "fast": 0.87,
+    "acceleration": 0.09,
+    "swipe_cooldown": 0.85,
+    "tab_right": [
+      "ctrl",
+      "tab"
+    ],
+    "tab_left": [
+      "ctrl",
+      "shift",
+      "tab"
+    ]
+  },
+  "drawing": {
+    "width": 6,
+    "background": "camera",
+    "colors_bgr": [
+      [
+        70,
+        255,
+        255
+      ],
+      [
+        255,
+        180,
+        40
+      ],
+      [
+        180,
+        60,
+        255
+      ],
+      [
+        80,
+        255,
+        100
+      ]
+    ],
+    "eraser_width": 30,
+    "max_width": 35,
+    "erase_hold": 0.18
+  },
+  "shazam": {
+    "folder": "~/Documents/Projects/Shazam",
+    "script": "karaoke.py",
+    "python": ".venv/bin/python"
+  },
   "bindings": {
-    "volume": {"mode": "1", "pose": "*000", "description": "Thumb + index apart / together"},
-    "pointer": {"mode": "2", "pose": "1000", "description": "Index up, other fingers down"},
-    "click": {"mode": "2", "pose": "*000", "pinch": true, "description": "Pinch thumb + index"},
-    "scroll": {"mode": "2", "pose": "1100", "description": "Two fingers up; raise/lower"},
-    "desktop": {"mode": "3", "pose": "1111", "description": "Open palm: swipe left/right"},
-    "shazam": {"mode": "3", "pose": "1001", "hold": 0.8, "description": "Rock: index + pinky up"},
-    "cube": {"mode": "4", "hands": 2, "description": "Two hands: move, spread, tilt"},
-    "draw": {"mode": "5", "pose": "*000", "pinch": true, "description": "Pinch to draw; release to lift pen"},
-    "erase": {"mode": "5", "pose": "1100", "description": "Two fingers up: erase"}
+    "volume": {
+      "mode": "1",
+      "pose": "*000",
+      "description": "Écarter pouce et index"
+    },
+    "pointer": {
+      "mode": "2",
+      "pose": "1000",
+      "description": "Index seul · déplacer",
+      "pinch": false
+    },
+    "click": {
+      "mode": "2",
+      "pose": "*000",
+      "pinch": true,
+      "description": "Pincer · cliquer"
+    },
+    "scroll": {
+      "mode": "2",
+      "pose": "1100",
+      "description": "Deux doigts · défilement vertical"
+    },
+    "desktop": {
+      "mode": "3",
+      "pose": "1111",
+      "description": "Paume ↔ changer de bureau"
+    },
+    "shazam": {
+      "mode": "3",
+      "pose": "1001",
+      "hold": 0.8,
+      "description": "Index + auriculaire · Shazam"
+    },
+    "cube": {
+      "mode": "4",
+      "hands": 2,
+      "description": "Deux mains · tourner et zoomer"
+    },
+    "draw": {
+      "mode": "5",
+      "pose": "*000",
+      "pinch": true,
+      "description": "Pincer · tracer, relâcher · lever"
+    },
+    "erase": {
+      "mode": "5",
+      "pose": "1100",
+      "description": "Index + majeur · gommer"
+    },
+    "tabs": {
+      "mode": "2",
+      "pose": "1111",
+      "pinch": false,
+      "description": "Paume ↔ changer d’onglet"
+    },
+    "color": {
+      "mode": "5",
+      "pose": "1001",
+      "hold": 0.45,
+      "description": "Index + auriculaire · couleur"
+    }
+  },
+  "start": "5",
+  "window": {
+    "width": 0.88,
+    "height": 0.82,
+    "refresh_ms": 12
+  },
+  "navigation": {
+    "menu": {
+      "pose": "1110",
+      "hold": 0.65,
+      "description": "Index + majeur + annulaire"
+    },
+    "arm": {
+      "pose": "*111",
+      "pinch": true,
+      "hold": 0.85,
+      "description": "Pince + 3 autres doigts levés"
+    },
+    "select_hold": 0.6,
+    "timeout": 8,
+    "disarm_after": 2,
+    "release": 0.25
+  },
+  "modes": {
+    "1": {
+      "title": "Volume",
+      "pose": "1000",
+      "description": "Index"
+    },
+    "2": {
+      "title": "Souris",
+      "pose": "1100",
+      "description": "Index + majeur"
+    },
+    "3": {
+      "title": "Bureaux",
+      "pose": "1001",
+      "description": "Index + auriculaire"
+    },
+    "4": {
+      "title": "Cube 3D",
+      "pose": "1111",
+      "description": "Main ouverte"
+    },
+    "5": {
+      "title": "Dessin",
+      "pose": "0000",
+      "description": "Poing fermé"
+    }
+  },
+  "cube": {
+    "scale": 1.5,
+    "minimum": 65,
+    "maximum": 600,
+    "yaw": 5,
+    "pitch": 4
+  },
+  "keys": {
+    "arm": "a",
+    "test": "t",
+    "reload": "r",
+    "quit": "q",
+    "launch": "k",
+    "clear": "c",
+    "undo": "u",
+    "background": "b",
+    "save": "s",
+    "colors": "6789",
+    "increase": "+=",
+    "decrease": "-"
   }
 }
