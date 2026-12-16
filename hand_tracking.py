@@ -42,7 +42,16 @@ class Tracker:
         h,w=frame.shape[:2]; self.ts=max(self.ts+1,int(time.monotonic()*1000))
         image=self.mp.Image(image_format=self.mp.ImageFormat.SRGB,data=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
         result=self.detector.detect_for_video(image,self.ts)
-        return [np.array([[q.x*w,q.y*h,q.z*w] for q in hand]) for hand in result.hand_landmarks]
+        # Input is already mirrored. Bind the landmarks to anatomical hands.
+        pairs = sorted(zip(result.handedness, result.hand_landmarks),
+                       key=lambda pair: pair[0][0].score, reverse=True)
+        hands = {}
+        for labels, landmarks in pairs:
+            side = labels[0].category_name
+            if side in hands:
+                side = 'Right' if side == 'Left' else 'Left'
+            hands[side] = np.array([[q.x*w, q.y*h, q.z*w] for q in landmarks])
+        return hands
     def close(self): self.detector.close()
 
 def skeleton(frame,p):

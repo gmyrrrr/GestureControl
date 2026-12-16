@@ -7,43 +7,45 @@ Le modèle MediaPipe est téléchargé au premier démarrage. La webcam est trai
 localement. Autoriser la caméra et, pour souris et bureaux, l’accessibilité
 du lanceur dans Réglages Système > Confidentialité et sécurité.
 
-NAVIGATION À UNE MAIN
+NAVIGATION DIRECTE
 
-Départ en dessin. Lever index, majeur et annulaire pendant 0,65 s.
-Le menu suspend les commandes Mac. Maintenir le geste choisi 0,6 s puis relâcher.
-Sans choix, retour après 8 s au mode courant désactivé.
+Départ en dessin. Montrer uniquement la main gauche pendant 0,65 s sans
+pincer. Le mode est directement opérationnel, sans geste d’activation.
+Le panneau affiche les doigts détectés à gauche (G) et à droite (D).
+Si les mains sont inversées, régler navigation.swap_hands sur true et taper R.
 
 1  Volume     Index
 2  Souris     Index et majeur
-3  Bureaux    Index et auriculaire
-4  Cube 3D    Main ouverte
-5  Dessin     Poing fermé
+3  Bureaux    Index, majeur et annulaire
+4  Cube 3D    Quatre doigts, pouce replié
+5  Dessin     Cinq doigts, pouce écarté
 
-Dans Volume, Souris et Bureaux, former un OK (pouce et index en contact,
-trois autres doigts levés) pendant 0,85 s pour activer ou désactiver les
-commandes. Relâcher. Ce geste ne remplace pas les permissions de macOS.
-Changer de mode, ouvrir le menu, recharger ou retirer la main pendant 2 s
-désactive les commandes. Pour arrêter immédiatement le mouvement, retirer la
-main. Le mécanisme de sécurité de PyAutoGUI reste actif aux coins de l’écran.
+La main droite pilote les actions. La retirer arrête les commandes et le
+mode reste sélectionné. Après une erreur Mac, corriger les permissions puis
+resélectionner le mode. PyAutoGUI conserve son arrêt de sécurité aux coins.
 
 UTILISATION
 
 Volume — Replier majeur, annulaire et auriculaire. Écarter le pouce de l’index.
 La jauge verte indique la cible, la jaune la dernière valeur relue sur le Mac.
 Le bandeau est intégré à l’application. T relit le volume de sortie.
-Souris — Index seul pour déplacer, pincer pour cliquer. Lever deux doigts et
+Souris — Index seul pour déplacer, plier brièvement l’index pour cliquer. Lever deux doigts et
 monter ou descendre pour défiler. Balayer horizontalement la main ouverte
 pour envoyer Ctrl+Tab ou Ctrl+Maj+Tab à l’application au premier plan.
 Bureaux — Balayer main ouverte pour Ctrl+flèche (plusieurs espaces requis).
 Index et auriculaire levés 0,8 s lancent le script Shazam configuré.
 Cube — Deux index pour déplacer, écarter et incliner le cube.
-Dessin — Pincer pour tracer, relâcher pour lever le pinceau. Index et majeur
+Dessin — Noir sur blanc au départ. Pincer avec chaque main indépendamment.
+Maintenir la pince immobile 0,6 s au bout d’une ligne ou d’un cercle pour
+régulariser le trait, puis relâcher. Balayer horizontalement avec la paume
+droite ouverte sur 25 % du cadre en 0,4 s pour tout effacer (comme C).
+Pour les autres outils, utiliser la main droite. Index et majeur
 pendant 0,18 s pour gommer. Index et auriculaire pendant 0,45 s pour passer
 à la couleur suivante. Relâcher avant de recommencer.
 
 CLAVIER DE SECOURS (fenêtre active)
 
-1 à 5 modes, A activer/désactiver, T lire le volume ou tester la souris active,
+1 à 5 modes, T lire le volume ou tester la souris active,
 K lancer Shazam en mode Bureaux actif, R recharger, Q ou Échap quitter.
 Dessin — 6 à 9 couleurs, +/- taille, U annuler, C tout effacer, B fond blanc
 ou caméra, S exporter dans drawings/ sur fond blanc sans image de la caméra.
@@ -51,7 +53,7 @@ ou caméra, S exporter dans drawings/ sur fond blanc sans image de la caméra.
 DÉVELOPPEMENT
 
 gesture_control.py coordonne capture, suivi et fenêtre. controller.py gère
-les états ACTIVE, MENU et RELEASE. Chaque fichier de intents/ contient un
+les états ACTIVE, SELECTING et LOCKED. Chaque fichier de intents/ contient un
 mode. Les entrées macOS sont dans mac_actions.py et l’affichage dans studio.py.
 gestures.json règle les poses (index, majeur, annulaire, auriculaire, 1 levé,
 0 plié, * indifférent), le pincement, les durées, la palette BGR, les touches

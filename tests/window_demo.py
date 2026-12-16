@@ -1,11 +1,12 @@
 """Short window smoke test without camera or system input."""
+from unittest.mock import Mock
 import tkinter as tk
 import numpy as np
 from controller import Controller, load, State
 from studio import Studio
 
 root = tk.Tk()
-ctrl = Controller(load(), None)
+ctrl = Controller(load(), Mock())
 view = Studio(root, ctrl)
 image = np.zeros((540,960,3),np.uint8)
 for size in ('800x540','1100x700'):
@@ -13,10 +14,10 @@ for size in ('800x540','1100x700'):
     root.update()
     for mode in ctrl.intents:
         ctrl.select(mode)
-        frame = ctrl.step([], image.shape, 0)
+        frame = ctrl.step({}, image.shape, 0)
         if mode == '1':
             ctrl.intent.target = ctrl.intent.actual = 100
-        for state in (State.ACTIVE, State.MENU):
+        for state in (State.ACTIVE, State.SELECTING):
             ctrl.state = state
             view.show(ctrl.intent.render(image.copy()), frame, 30)
             root.update()

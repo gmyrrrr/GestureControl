@@ -33,13 +33,18 @@ class Mac:
         self.ready().hotkey(*cfg['tab_right' if dx > 0 else 'tab_left'])
         return 'Raccourci envoyé · onglet ' + ('suivant' if dx > 0 else 'précédent')
 
-    def move(self,xy):
-        g=self.ready(); g.moveTo(*xy); actual=g.position()
-        if max(abs(actual[i]-xy[i]) for i in (0,1))>12: raise RuntimeError(f'Cursor mismatch: target {xy}, actual {tuple(actual)}')
-        return f'VERIFIED cursor {actual.x}, {actual.y}'
-    def click(self): self.ready().click(); return 'SENT click (app response not verified)'
+    def move(self, xy):
+        # macOS may still report the previous position immediately after moveTo.
+        self.ready().moveTo(*xy)
+        return 'Déplacement envoyé'
+
+    def click_at(self, xy):
+        self.ready().click(*xy)
+        return 'Clic envoyé'
     def scroll(self,d): self.ready().scroll(d); return 'SENT scroll (app response not verified)'
-    def desktop(self,d): self.ready().hotkey('ctrl','right' if d>0 else 'left'); return 'SENT Ctrl+arrow (Space change not verified)'
+    def desktop(self, d):
+        self.ready().hotkey('ctrl', 'right' if d > 0 else 'left')
+        return 'Raccourci envoyé · bureau ' + ('suivant' if d > 0 else 'précédent')
     def shazam(self,cfg):
         if self.proc and self.proc.poll() is None: return 'RUNNING Shazam (already launched)'
         folder=Path(cfg['folder']).expanduser(); exe=Path(cfg['python']).expanduser(); script=Path(cfg['script']).expanduser()

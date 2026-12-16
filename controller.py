@@ -32,20 +32,20 @@ def load(path=ROOT/'gestures.json'):
         raise ValueError('Palette ou largeur invalide')
     if cfg['modes'].keys() != MODES.keys() or cfg['start'] not in MODES:
         raise ValueError('Modes invalides')
-    for rule in [*cfg['bindings'].values(), *cfg['modes'].values(), n['menu'], n['arm']]:
+    for rule in [*cfg['bindings'].values(), *cfg['modes'].values()]:
         pose = rule.get('pose', '****')
         if (len(pose) != 4 or set(pose)-set('01*') or rule.get('mode','1') not in MODES
                 or rule.get('hold', 1) <= 0):
             raise ValueError(f'Geste invalide {rule}')
-    if min(n['select_hold'], n['release'], n['timeout'], n['disarm_after']) <= 0:
+    if n['select_hold'] <= 0:
         raise ValueError('Durée invalide')
     return cfg
 
 
 class State(Enum):
     ACTIVE = auto()
-    MENU = auto()
-    RELEASE = auto()
+    SELECTING = auto()
+    LOCKED = auto()
 
 
 @dataclass
@@ -60,6 +60,9 @@ class Frame:
     pinch: bool = False
     active: set = field(default_factory=set)
     armed: bool = False
+    left: object = None
+    left_pose: str = "----"
+    left_draw: bool = False
 
 
 class Controller:
@@ -68,8 +71,8 @@ class Controller:
         self.intents = {key: cls(cfg, mac) for key, cls in MODES.items()}
         self.mode = cfg['start']
         self.feedback = 'Prêt'
-        self.last_seen = None
         self.stop()
+        self.armed = self.intent.system
 
     @property
     def intent(self):
@@ -78,7 +81,8 @@ class Controller:
     def stop(self):
         self.intent.reset()
         self.armed = self.pinched = False
-        self.wrist = self.candidate = None
+        self.left_pinch = False
+        self.candidate = None
         self.progress = 0
         self.state = State.ACTIVE
 
@@ -87,15 +91,9 @@ class Controller:
         self.mode = mode
         self.intent.reset()
         self.feedback = self.cfg['modes'][mode]['title']
-
-    def toggle(self):
-        if not self.intent.system:
-            return
-        if not self.armed and isinstance(self.intent, (Mouse, Desktop)):
+        if isinstance(self.intent, (Mouse, Desktop)):
             self.mac.ready()
-        self.intent.reset()
-        self.armed = not self.armed
-        self.feedback = 'Commandes Mac activées' if self.armed else 'Aperçu uniquement'
+        self.armed = self.intent.system
 
     def hold(self, name, now, delay):
         if self.candidate != name:
@@ -116,76 +114,58 @@ class Controller:
             drawing.color %= len(cfg['drawing']['colors_bgr'])
             for intent in self.intents.values():
                 intent.cfg = cfg
+            self.select(self.mode)
             self.feedback = 'Configuration rechargée'
-        elif self.state == State.ACTIVE:
-            if key == keys['arm']:
-                self.toggle()
-            else:
-                self.feedback = self.intent.key(key, self.armed, ROOT, shape) or self.feedback
+        else:
+            self.feedback = self.intent.key(key, self.armed, ROOT, shape) or self.feedback
+
+    def navigate(self, f):
+        nav = self.cfg['navigation']
+        choice = None
+        if f.left is not None and f.hand is None and not self.left_pinch:
+            p = f.left
+            spread = np.linalg.norm(p[4]-p[5])/max(np.linalg.norm(p[0]-p[9]), 1e-6)
+            thumb = spread > nav['thumb_spread']
+            for mode, rule in self.cfg['modes'].items():
+                if matches(rule, f.left_pose, False, 1) and rule.get('thumb', thumb) == thumb:
+                    choice = mode
+                    break
+        if not choice:
+            self.state, self.candidate, self.progress = State.ACTIVE, None, 0
+        elif self.state != State.LOCKED or choice != self.candidate:
+            self.state = State.SELECTING
+            if self.hold(choice, f.now, nav['select_hold']):
+                self.select(choice)
+                self.state, self.candidate, self.progress = State.LOCKED, choice, 1
+        return bool(choice)
 
     def step(self, hands, shape, now):
         h, w = shape[:2]
-        f = Frame(now, hands, w, h)
-        nav, t = self.cfg['navigation'], self.cfg['tracking']
-        if self.last_seen is not None and now-self.last_seen >= nav['disarm_after'] and self.armed:
-            self.stop()
-            self.feedback = 'Suivi perdu · Mac désactivé'
-        if self.state == State.MENU and now >= self.deadline:
-            self.select(self.mode)
-        if hands:
-            self.last_seen = now
-            if self.wrist is None:
-                f.hand = max(hands, key=lambda p: np.linalg.norm(p[0]-p[9]))
-            else:
-                f.hand = min(hands, key=lambda p: np.linalg.norm(p[0,:2]-self.wrist))
-            self.wrist = f.hand[0,:2].copy()
+        f = Frame(now, list(hands.values()), w, h)
+        t = self.cfg['tracking']
+        f.hand, f.left = hands.get('Right'), hands.get('Left')
+        if self.cfg['navigation']['swap_hands']:
+            f.hand, f.left = f.left, f.hand
+        if f.left is not None:
+            f.left_pose = finger_pose(f.left, t['finger_cosine'])
+            self.left_pinch = pinch_ratio(f.left) < t['pinch_off' if self.left_pinch else 'pinch_on']
+            f.left_draw = matches(self.cfg['bindings']['draw'], f.left_pose, self.left_pinch, len(hands))
+        else:
+            self.left_pinch = False
+        if self.navigate(f):
+            self.intent.reset()
+            return f
+        if f.hand is not None:
             f.pose = finger_pose(f.hand, t['finger_cosine'])
             f.ratio = pinch_ratio(f.hand)
             self.pinched = f.pinch = f.ratio < t['pinch_off' if self.pinched else 'pinch_on']
-        else:
-            self.wrist, self.pinched = None, False
-            self.intent.reset()
-
-        def seen(rule):
-            return len(hands) == 1 and matches(rule, f.pose, f.pinch, len(hands))
-
-        if self.state == State.RELEASE:
-            if seen(self.locked):
-                self.since = now
-            elif now-self.since >= nav['release']:
-                self.state = State.ACTIVE
-            return f
-
-        if self.state == State.MENU:
-            for mode, rule in self.cfg['modes'].items():
-                if seen(rule):
-                    if self.hold(mode, now, nav['select_hold']):
-                        self.select(mode)
-                        self.locked, self.since, self.state = rule, now, State.RELEASE
-                    return f
-            self.candidate, self.progress = None, 0
-            return f
-
-        for action in ('menu', 'arm'):
-            if action == 'arm' and not self.intent.system:
-                continue
-            rule = nav[action]
-            if seen(rule):
-                self.intent.reset()
-                if self.hold(action, now, rule['hold']):
-                    if action == 'menu':
-                        self.stop()
-                        self.state, self.deadline = State.MENU, now + nav['timeout']
-                        self.feedback = 'Choisis un mode'
-                    else:
-                        self.toggle()
-                        self.locked, self.since, self.state = rule, now, State.RELEASE
-                        self.candidate, self.progress = None, 0
-                return f
-        self.candidate, self.progress = None, 0
-        if hands:
             f.active = {name for name, rule in self.cfg['bindings'].items()
                         if rule['mode'] == self.mode and matches(rule, f.pose, f.pinch, len(hands))}
-            f.armed = self.armed
-            self.feedback = self.intent.update(f) or self.feedback
+        else:
+            self.pinched = False
+            if not isinstance(self.intent, Drawing):
+                self.intent.reset()
+                return f
+        f.armed = self.armed
+        self.feedback = self.intent.update(f) or self.feedback
         return f

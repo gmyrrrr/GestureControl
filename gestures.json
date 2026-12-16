@@ -10,8 +10,9 @@
     "pinch_on": 0.3,
     "pinch_off": 0.43,
     "smoothing": 0.35,
-    "swipe_distance": 0.22,
-    "swipe_seconds": 0.65
+    "swipe_distance": 0.13,
+    "swipe_seconds": 0.55,
+    "swipe_gap": 0.13
   },
   "volume": {
     "min_ratio": 0.2,
@@ -35,16 +36,19 @@
       "ctrl",
       "shift",
       "tab"
-    ]
+    ],
+    "tap_window": 0.35,
+    "tap_history": 0.1,
+    "tap_cooldown": 0.28
   },
   "drawing": {
     "width": 6,
-    "background": "camera",
+    "background": "white",
     "colors_bgr": [
       [
-        70,
-        255,
-        255
+        0,
+        0,
+        0
       ],
       [
         255,
@@ -64,7 +68,12 @@
     ],
     "eraser_width": 30,
     "max_width": 35,
-    "erase_hold": 0.18
+    "erase_hold": 0.18,
+    "shape_hold": 0.6,
+    "still_px": 9,
+    "min_shape": 35,
+    "line_error": 0.09,
+    "circle_error": 0.2
   },
   "shazam": {
     "folder": "~/Documents/Projects/Shazam",
@@ -85,9 +94,8 @@
     },
     "click": {
       "mode": "2",
-      "pose": "*000",
-      "pinch": true,
-      "description": "Pincer · cliquer"
+      "pose": "0000",
+      "description": "Plier brièvement l’index · clic"
     },
     "scroll": {
       "mode": "2",
@@ -132,6 +140,13 @@
       "pose": "1001",
       "hold": 0.45,
       "description": "Index + auriculaire · couleur"
+    },
+    "clear": {
+      "mode": "5",
+      "pose": "1111",
+      "description": "Paume droite rapide ↔ effacer tout",
+      "distance": 0.25,
+      "seconds": 0.4
     }
   },
   "start": "5",
@@ -141,21 +156,9 @@
     "refresh_ms": 12
   },
   "navigation": {
-    "menu": {
-      "pose": "1110",
-      "hold": 0.65,
-      "description": "Index + majeur + annulaire"
-    },
-    "arm": {
-      "pose": "*111",
-      "pinch": true,
-      "hold": 0.85,
-      "description": "Pince + 3 autres doigts levés"
-    },
-    "select_hold": 0.6,
-    "timeout": 8,
-    "disarm_after": 2,
-    "release": 0.25
+    "select_hold": 0.65,
+    "thumb_spread": 0.85,
+    "swap_hands": false
   },
   "modes": {
     "1": {
@@ -170,18 +173,20 @@
     },
     "3": {
       "title": "Bureaux",
-      "pose": "1001",
-      "description": "Index + auriculaire"
+      "pose": "1110",
+      "description": "3 doigts"
     },
     "4": {
       "title": "Cube 3D",
       "pose": "1111",
-      "description": "Main ouverte"
+      "description": "4 doigts, pouce replié",
+      "thumb": false
     },
     "5": {
       "title": "Dessin",
-      "pose": "0000",
-      "description": "Poing fermé"
+      "pose": "1111",
+      "description": "5 doigts",
+      "thumb": true
     }
   },
   "cube": {
@@ -192,7 +197,6 @@
     "pitch": 4
   },
   "keys": {
-    "arm": "a",
     "test": "t",
     "reload": "r",
     "quit": "q",

@@ -5,7 +5,8 @@ from unittest.mock import Mock
 
 import cv2
 import numpy as np
-from controller import Controller, State, load
+from controller import Controller, load
+from mac_actions import Mac
 
 
 def hand(pose, x=100, pinch=False):
@@ -26,28 +27,55 @@ class StudioTests(unittest.TestCase):
         self.image = np.zeros((200, 250, 3), np.uint8)
 
     def step(self, t, pose, pinch=False, x=100):
-        hands = [] if not pose else [hand(pose, x, pinch)]
+        hands = {} if not pose else {'Right': hand(pose, x, pinch)}
         return self.ctrl.step(hands,self.image.shape,t)
 
-    def test_menu_and_arm(self):
-        for t in (0,.7):
-            self.step(t,'1110')
-        self.assertEqual(self.ctrl.state,State.MENU)
-        for t in (.8,1.5,1.9):
-            self.step(t,'1100')
-        self.assertEqual(self.ctrl.mode,'2')
-        self.assertFalse(self.ctrl.armed)
-        self.step(2.3,None)
-        for t in (2.4,3.4,4.5):
-            self.step(t,'0111',True)
-        self.assertTrue(self.ctrl.armed)
-        self.mac.click.assert_not_called()
-        self.step(5,None)
-        self.step(5.1,'1110')
-        self.step(5.9,'1110')
-        self.assertFalse(self.ctrl.armed)
-        self.step(15,None)
-        self.assertEqual(self.ctrl.state,State.ACTIVE)
+    def test_left_modes(self):
+        for mode, rule in self.ctrl.cfg['modes'].items():
+            left = hand(rule['pose'])
+            if mode == '4':
+                left[4] = left[5]
+            self.ctrl.step({'Left': left}, self.image.shape, 0)
+            self.ctrl.step({'Left': left}, self.image.shape, .8)
+            self.assertEqual(self.ctrl.mode, mode)
+            self.assertEqual(self.ctrl.armed, mode in '123')
+            self.ctrl.step({}, self.image.shape, 1)
+        self.mac.click_at.assert_not_called()
+
+    def test_two_pens_and_clear(self):
+        for i in range(3):
+            hands = {'Left': hand('1000',40+i,True), 'Right': hand('1000',180+i,True)}
+            self.ctrl.step(hands, self.image.shape, i*.1)
+        d = self.ctrl.intent
+        self.assertEqual(len(d.strokes),2)
+        image = d.render(self.image, True)
+        self.assertFalse(image[50,40].any())
+        self.assertFalse(image[50,180].any())
+        self.assertTrue(image[50,110].all())
+        self.step(1,'1111',False,50)
+        self.step(1.3,'1111',False,150)
+        self.assertFalse(d.strokes)
+
+    def test_shapes(self):
+        d = self.ctrl.intent
+        d.cfg['tracking']['smoothing'] = 1
+        for i in range(10):
+            self.step(i*.05,'1000',True,40+10*i)
+        self.step(1.2,'1000',True,130)
+        self.assertEqual(len(d.strokes[0][1]),2)
+        self.step(1.4,None)
+        for i,t in enumerate(np.linspace(0,2*np.pi,41)):
+            p = hand('1000',100,True)
+            p[4,:2] = p[8,:2] = [100+35*np.cos(t),60+35*np.sin(t)]
+            self.ctrl.step({'Right':p},self.image.shape,2+i*.03)
+        self.ctrl.step({'Right':p},self.image.shape,4)
+        self.assertEqual(len(d.strokes[-1][1]),129)
+
+    def test_desktop(self):
+        self.ctrl.select('3')
+        for t,x in [(0,50),(.6,50),(.7,75),(.8,110)]:
+            self.step(t,'1111',False,x)
+        self.mac.desktop.assert_called_once()
 
     def test_drawing(self):
         d = self.ctrl.intent
@@ -57,9 +85,9 @@ class StudioTests(unittest.TestCase):
         self.step(.2,'1100')
         self.assertEqual(len(d.strokes),1)
         self.step(.5,'1100')
-        self.assertFalse(d.render(self.image)[50,100].any())
+        self.assertTrue(d.render(self.image,True)[50,100].all())
         d.key('u',False,None,None)
-        self.assertTrue(d.render(self.image)[50,100].any())
+        self.assertFalse(d.render(self.image,True)[50,100].any())
         for t in (.6,1.2,2):
             self.step(t,'1001')
         self.assertEqual(d.color,1)
@@ -71,35 +99,52 @@ class StudioTests(unittest.TestCase):
             self.assertTrue((png[0,0]==255).all())
             self.assertFalse((png[50,100]==255).all())
 
+    def test_mac_dispatch(self):
+        mac = Mac()
+        gui = Mock()
+        mac.ready = Mock(return_value=gui)
+        mac.move((230,120))
+        gui.position.assert_not_called()
+        mac.click_at((220,110))
+        gui.click.assert_called_once_with(220,110)
+        mac.tabs(-1, self.ctrl.cfg['mouse'])
+        gui.hotkey.assert_called_once_with('ctrl','shift','tab')
+        mac.desktop(1)
+        gui.hotkey.assert_called_with('ctrl','right')
+
+    def test_no_accidental_clear(self):
+        self.step(0,'1000',True)
+        for t,x in [(1,50),(1.5,90),(2,150)]:
+            self.step(t,'1111',False,x)
+        self.assertEqual(len(self.ctrl.intent.strokes),1)
+
     def test_mouse(self):
         self.ctrl.select('2')
         self.mac.ready.return_value.size.return_value = (1000,500)
-        self.ctrl.toggle()
         self.step(0,'1000')
         self.step(.02,'1000',False,200)
         self.assertEqual(self.mac.move.call_count,2)
         for t in (.1,.2):
             self.step(t,'0000',True)
-        self.mac.click.assert_called_once()
+        self.mac.click_at.assert_called_once_with(self.mac.move.call_args_list[0].args[0])
         self.step(.3,'1111')
         self.step(.5,'1111',False,190)
         self.mac.tabs.assert_called_once()
         self.step(3,None)
-        self.assertFalse(self.ctrl.armed)
+        self.assertTrue(self.ctrl.armed)
 
     def test_volume(self):
         self.ctrl.select('1')
         self.step(0,'1000')
-        self.mac.volume.assert_not_called()
-        self.ctrl.toggle()
+        self.mac.volume.assert_called_once()
         self.mac.volume.return_value = 76
-        self.step(.1,'1000')
+        self.step(.6,'1000',True)
         self.assertEqual(self.ctrl.intent.actual,76)
         self.ctrl.select('3')
-        self.assertFalse(self.ctrl.armed)
+        self.assertTrue(self.ctrl.armed)
 
     def test_cube(self):
         self.ctrl.select('4')
-        self.ctrl.step([hand('1110'),hand('1110',180)], self.image.shape, 0)
+        self.ctrl.step({'Left':hand('1110'),'Right':hand('1110',180)}, self.image.shape, 0)
         self.assertTrue(self.ctrl.intent.render(self.image).any())
         self.assertIsNone(self.ctrl.candidate)

@@ -9,7 +9,7 @@ class Intent:
     def reset(self):
         self.started = {}
         self.sent = {}
-        self.origin = None
+        self.path = []
 
     def held(self, name, frame, seconds):
         if name not in frame.active:
@@ -24,18 +24,25 @@ class Intent:
         return True
 
     def swipe(self, f, name, send):
-        if name not in f.active:
-            self.origin = None
-            return
         t = self.cfg['tracking']
-        x = f.hand[0, 0] / f.width
-        if self.origin is None or f.now - self.origin[1] > t['swipe_seconds']:
-            self.origin = x, f.now
-        dx = x - self.origin[0]
-        if abs(dx) >= t['swipe_distance']:
-            self.origin = x, f.now
+        rule = self.cfg['bindings'][name]
+        if name not in f.active:
+            if self.path and f.now-self.path[-1][0] > t['swipe_gap']:
+                self.path.clear()
+            return
+        # Track palm centre over a rolling window, even after a stationary pause.
+        x, y = f.hand[[0,5,9,13,17], :2].mean(axis=0) / f.width
+        window = rule.get('seconds', t['swipe_seconds'])
+        self.path = [p for p in self.path if f.now-p[0] <= window]
+        self.path.append((f.now, x, y))
+        _, a, b = max(self.path, key=lambda p: abs(x-p[1]))
+        dx = x-a
+        if abs(dx) >= rule.get('distance', t['swipe_distance']) and abs(dx) > abs(y-b):
+            self.path.clear()
             if self.ready(name, f.now, self.cfg['mouse']['swipe_cooldown']):
-                return send(dx) if f.armed else 'Aperçu · balayage détecté'
+                if self.system and not f.armed:
+                    return 'Balayage détecté · vérifier Accessibilité'
+                return send(dx)
 
     def render(self, image):
         return image

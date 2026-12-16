@@ -88,7 +88,7 @@ def main():
             try:
                 frame = ctrl.step(hands, shape, now)
                 image = ctrl.intent.render(image)
-                for hand in hands:
+                for hand in hands.values():
                     skeleton(image, hand)
                 ctrl.feedback = ctrl.mac.poll() or ctrl.feedback
                 view.show(image, frame, fps)

@@ -3,6 +3,18 @@ import cv2
 import numpy as np
 from hand_tracking import clamp
 from .base import Intent
+from .shapes import snap
+from dataclasses import dataclass
+
+
+@dataclass
+class Pen:
+    kind: tuple
+    points: list
+    point: np.ndarray
+    anchor: np.ndarray
+    since: float
+    snapped: bool = False
 
 
 class Drawing(Intent):
@@ -28,8 +40,7 @@ class Drawing(Intent):
 
     def reset(self):
         super().reset()
-        self.point = None
-        self.kind = None
+        self.pens = {}
         self.changed = False
 
     def update(self, f):
@@ -40,18 +51,45 @@ class Drawing(Intent):
             self.changed = True
             self.color = (self.color + 1) % len(c['colors_bgr'])
         erase = self.held('erase', f, c['erase_hold'])
-        if not erase and 'draw' not in f.active:
-            self.point = self.kind = None
+        message = self.swipe(f, 'clear', self.clear)
+        if message:
+            return message
+        ink = (self.ink, c['width'])
+        right = (None, c['eraser_width']) if erase else ink if 'draw' in f.active else None
+        self.trace('right', f.hand, right, f.now)
+        self.trace('left', f.left, ink if f.left_draw else None, f.now)
+
+    def clear(self, direction=None):
+        self.pens.clear()
+        self.strokes.clear()
+        self.layer = None
+        return 'Dessin effacé'
+
+    def trace(self, side, hand, kind, now):
+        if kind is None:
+            self.pens.pop(side, None)
             return
-        kind = (None, c['eraser_width']) if erase else (self.ink, c['width'])
-        point = f.hand[8, :2]
-        if kind != self.kind:
-            self.kind = kind
-            self.point = point
-            self.strokes.append((kind, []))
-        self.point = self.point + self.cfg['tracking']['smoothing'] * (point-self.point)
-        pts = self.strokes[-1][1]
-        xy = tuple(map(int, self.point))
+        c = self.settings
+        raw = hand[8, :2]
+        pen = self.pens.get(side)
+        if pen is None or pen.kind != kind:
+            pen = self.pens[side] = Pen(kind, [], raw, raw, now)
+            self.strokes.append((kind, pen.points))
+        if pen.snapped:
+            return
+        if np.linalg.norm(raw-pen.anchor) > c['still_px']:
+            pen.anchor, pen.since = raw, now
+        elif kind[0] is not None and now-pen.since >= c['shape_hold']:
+            fitted = snap(pen.points, c)
+            pen.since = now
+            if fitted:
+                pen.points[:] = fitted
+                pen.snapped = True
+                self.layer = None
+                return
+        pen.point = pen.point + self.cfg['tracking']['smoothing'] * (raw-pen.point)
+        xy = tuple(map(int, pen.point))
+        pts = pen.points
         if not pts or pts[-1] != xy:
             if self.layer is not None:
                 self.segment(kind, pts[-1] if pts else xy, xy)
@@ -73,9 +111,10 @@ class Drawing(Intent):
         # The antialiased ink layer already contains premultiplied colour.
         result = cv2.add(cv2.multiply(base, cv2.cvtColor(255-self.mask, cv2.COLOR_GRAY2BGR),
                                      scale=1/255), self.layer)
-        if not export and self.point is not None:
-            cv2.circle(result, tuple(map(int, self.point)), max(4, self.kind[1]//2),
-                       self.kind[0] or (80, 80, 255), 2)
+        if not export:
+            for pen in self.pens.values():
+                cv2.circle(result, tuple(map(int, pen.point)), max(4, pen.kind[1]//2),
+                           pen.kind[0] or (80, 80, 255), 2)
         return result
 
     def key(self, key, armed, root, shape):
@@ -89,8 +128,7 @@ class Drawing(Intent):
             self.strokes.pop()
             self.layer = None
         elif key == keys['clear']:
-            self.strokes.clear()
-            self.layer = None
+            return self.clear()
         elif key == keys['background']:
             self.white = not self.white
         elif key == keys['save']:
