@@ -1,0 +1,10 @@
+GESTURE STUDIO — macOS
+Place these files in ~/Documents/Projects/GestureControl, next to your existing .venv and hand_landmarker.task.
+Run: .venv/bin/python gesture_control.py
+No new dependencies if V1 was installed. Camera permission required; Accessibility for mouse and Spaces. Only local webcam processing. Shazam itself uses the internet.
+
+Keys (focus OpenCV window): 1 volume, 2 mouse, 3 desktop/Shazam, 4 cube, 5 draw (default). A arms system commands for current mode only, disarmed on mode change. T reads actual volume or tests cursor when armed. K tests Shazam when mode 3 armed. R reloads gestures.json and disarms (camera index/resolution/confidence require restart). Q/Esc quits. Mouse failsafe: move cursor to screen corner. In mouse mode click may move focus to another app; hide your hand to stop, refocus video window to disarm, or use mouse failsafe.
+Drawing: pinch to draw, release to lift, two fingers erase, 6-9 colors, +/- size, U undo, C clear, B camera/white, S saves drawing without webcam image to drawings/.
+
+Config: pose order is index/middle/ring/pinky (1 extended, 0 bent, * either). Thumb is not encoded; pinch is independently measured. A rule can require pinch true/false or number of hands. Change pose, mode, description, thresholds. Command names are implemented in gesture_control.py; renaming them does not create new actions. Don't assign two conflicting actions to the same pose in one mode. Movement semantics (swipe, scroll, draw etc.) are implemented in Python. R reloads config; change camera parameters then restart. Shazam folder/script/python are configurable.
+Feedback: VERIFIED means macOS volume or cursor was read back; SENT means a keyboard/mouse event was posted, not proof the target app accepted it; STARTED means a subprocess was created, not that a song was recognized. Logs: gesture_feedback.log and Shazam/gesture_karaoke.log. Desktop switching requires enabled Ctrl+Left/Right under System Settings > Keyboard > Shortcuts > Mission Control and multiple Spaces.

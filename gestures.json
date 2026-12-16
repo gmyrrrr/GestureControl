@@ -1,0 +1,19 @@
+{
+  "camera": {"index": 0, "width": 960, "height": 540, "confidence": 0.6},
+  "tracking": {"finger_cosine": -0.72, "pinch_on": 0.30, "pinch_off": 0.43, "smoothing": 0.35, "swipe_distance": 0.22, "swipe_seconds": 0.65},
+  "volume": {"min_ratio": 0.20, "max_ratio": 1.25, "interval": 0.40, "deadband": 4},
+  "mouse": {"margin": 0.12, "scroll_interval": 0.18, "scroll_deadzone": 0.12},
+  "drawing": {"width": 6, "background": "camera", "colors_bgr": [[70,255,255],[255,180,40],[180,60,255],[80,255,100]], "eraser_width": 30},
+  "shazam": {"folder": "~/Documents/Projects/Shazam", "script": "karaoke.py", "python": ".venv/bin/python"},
+  "bindings": {
+    "volume": {"mode": "1", "pose": "*000", "description": "Thumb + index apart / together"},
+    "pointer": {"mode": "2", "pose": "1000", "description": "Index up, other fingers down"},
+    "click": {"mode": "2", "pose": "*000", "pinch": true, "description": "Pinch thumb + index"},
+    "scroll": {"mode": "2", "pose": "1100", "description": "Two fingers up; raise/lower"},
+    "desktop": {"mode": "3", "pose": "1111", "description": "Open palm: swipe left/right"},
+    "shazam": {"mode": "3", "pose": "1001", "hold": 0.8, "description": "Rock: index + pinky up"},
+    "cube": {"mode": "4", "hands": 2, "description": "Two hands: move, spread, tilt"},
+    "draw": {"mode": "5", "pose": "*000", "pinch": true, "description": "Pinch to draw; release to lift pen"},
+    "erase": {"mode": "5", "pose": "1100", "description": "Two fingers up: erase"}
+  }
+}
