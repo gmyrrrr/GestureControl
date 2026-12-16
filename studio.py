@@ -58,7 +58,7 @@ class Studio:
             label(mid-130,bottom-41,intent.detail,16,INK,True)
             bar(mid-130,bottom-22,260,intent.target/100)
             bar(mid-130,bottom-13,260,(intent.actual or 0)/100,GOLD)
-        label(20,h-62,'   ·   '.join(f'{k} {v["title"]}' for k,v in modes.items()),14,MUTED)
+        label(20,h-62,'Gauche · mode     /     Droite · action',14,MUTED)
         label(20,h-28,ctrl.feedback,14,GOLD if ctrl.feedback.startswith('Erreur') else MINT,
               width=split-36)
         x = split+20
@@ -85,6 +85,6 @@ class Studio:
         row(440, f"MAIN GAUCHE SEULE   ·   {nav['select_hold']} s", 14, GOLD, True)
         for i,(key,rule) in enumerate(modes.items()):
             color = GOLD if ctrl.candidate == key else MINT if key == ctrl.mode else INK
-            row(470+i*30, f"{key}   {rule['title']}   ·   {rule['description']}", 15, color)
-        bar(x,616*unit,side-42,ctrl.progress)
+            row(467+i*25, f"{key}   {rule['title']}   ·   {rule['description']}", 15, color)
+        bar(x,624*unit,side-42,ctrl.progress)
         row(655, f"{keys['test']} Test    {keys['reload']} Recharger    {keys['quit']} Quitter",13,MUTED)

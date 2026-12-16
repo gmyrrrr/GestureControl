@@ -19,6 +19,7 @@ Si les mains sont inversées, régler navigation.swap_hands sur true et taper R.
 3  Bureaux    Index, majeur et annulaire
 4  Cube 3D    Quatre doigts, pouce replié
 5  Dessin     Cinq doigts, pouce écarté
+0  Codex      Index et auriculaire
 
 La main droite pilote les actions. La retirer arrête les commandes et le
 mode reste sélectionné. Après une erreur Mac, corriger les permissions puis
@@ -29,11 +30,23 @@ UTILISATION
 Volume — Replier majeur, annulaire et auriculaire. Écarter le pouce de l’index.
 La jauge verte indique la cible, la jaune la dernière valeur relue sur le Mac.
 Le bandeau est intégré à l’application. T relit le volume de sortie.
-Souris — Index seul pour déplacer, plier brièvement l’index pour cliquer. Lever deux doigts et
+Souris — Garder le poignet fixe. Pointer avec l’index, pouce replié.
+Le curseur avance dans la direction indiquée. Fermer le poing pour arrêter.
+Écarter le pouce en gardant l’index tendu pour cliquer à la position actuelle.
+Ramener le pouce pour reprendre le déplacement. Lever deux doigts et
 monter ou descendre pour défiler. Balayer horizontalement la main ouverte
 pour envoyer Ctrl+Tab ou Ctrl+Maj+Tab à l’application au premier plan.
 Bureaux — Balayer main ouverte pour Ctrl+flèche (plusieurs espaces requis).
-Index et auriculaire levés 0,8 s lancent le script Shazam configuré.
+Index et auriculaire droits levés 0,8 s lancent le script Shazam configuré.
+Relâcher et refaire ce geste pour arrêter cette instance uniquement.
+Le suivi continue fenêtre masquée ou sur un autre bureau tant que l’application
+reste ouverte et que le Mac est éveillé. Une lecture caméra interrompue
+déclenche une nouvelle tentative automatique.
+Codex — La sélection ouvre le projet avec codex app. Attendre que le dossier
+soit ouvert au premier plan. Montrer la paume droite 0,8 s pour envoyer
+Ctrl+Maj+V à Codex. Nécessite le chat vocal disponible dans l’application,
+l’accès au micro pour Codex et l’accessibilité pour le lanceur Python.
+GestureControl ne capture pas le son. Le fil de discussion dépend de Codex.
 Cube — Deux index pour déplacer, écarter et incliner le cube.
 Dessin — Noir sur blanc au départ. Pincer avec chaque main indépendamment.
 Maintenir la pince immobile 0,6 s au bout d’une ligne ou d’un cercle pour
@@ -45,8 +58,8 @@ pendant 0,18 s pour gommer. Index et auriculaire pendant 0,45 s pour passer
 
 CLAVIER DE SECOURS (fenêtre active)
 
-1 à 5 modes, T lire le volume ou tester la souris active,
-K lancer Shazam en mode Bureaux actif, R recharger, Q ou Échap quitter.
+0 à 5 modes, T lire le volume ou tester la souris active,
+K lancer ou arrêter Shazam en mode Bureaux actif, R recharger, Q ou Échap quitter.
 Dessin — 6 à 9 couleurs, +/- taille, U annuler, C tout effacer, B fond blanc
 ou caméra, S exporter dans drawings/ sur fond blanc sans image de la caméra.
 
@@ -59,7 +72,8 @@ gestures.json règle les poses (index, majeur, annulaire, auriculaire, 1 levé,
 0 plié, * indifférent), le pincement, les durées, la palette BGR, les touches
 et les seuils. Mettre les descriptions à jour si les poses changent. Les
 identifiants de modes et d’actions correspondent aux modules Python.
-Augmenter mouse.margin augmente la sensibilité. Redémarrer pour les paramètres
+mouse.speed règle la vitesse en pixels par seconde. mouse.thumb_click règle
+la distance du pouce en proportion de la paume. Redémarrer pour les paramètres
 de caméra et les dimensions initiales. Erreurs dans gesture_feedback.log.
 
 Tests sans caméra ni actions Mac

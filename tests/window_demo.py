@@ -7,6 +7,7 @@ from studio import Studio
 
 root = tk.Tk()
 ctrl = Controller(load(), Mock())
+ctrl.mac.open_codex.return_value = 'Codex ouvert'
 view = Studio(root, ctrl)
 image = np.zeros((540,960,3),np.uint8)
 for size in ('800x540','1100x700'):

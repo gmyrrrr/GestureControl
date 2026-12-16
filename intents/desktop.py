@@ -4,15 +4,8 @@ from .base import Intent
 class Desktop(Intent):
     system = True
 
-    def reset(self):
-        super().reset()
-        self.fired = False
-
     def update(self, f):
-        if 'shazam' not in f.active:
-            self.fired = False
-        if self.held('shazam', f, self.cfg['bindings']['shazam']['hold']) and f.armed and not self.fired:
-            self.fired = True
+        if f.armed and self.trigger('shazam', f):
             return self.mac.shazam(self.cfg['shazam'])
         return self.swipe(f, 'desktop', self.mac.desktop)
 

@@ -11,17 +11,18 @@ from intents.desktop import Desktop
 from intents.drawing import Drawing
 from intents.mouse import Mouse
 from intents.volume import Volume
+from intents.voice import Voice
 
 ROOT = Path(__file__).resolve().parent
-MODES = {'1': Volume, '2': Mouse, '3': Desktop, '4': Cube, '5': Drawing}
+MODES = {'1': Volume, '2': Mouse, '3': Desktop, '4': Cube, '5': Drawing, '0': Voice}
 
 
 def load(path=ROOT/'gestures.json'):
     cfg = json.loads(path.read_text())
     t, d, m, v, n = (cfg[k] for k in ('tracking', 'drawing', 'mouse', 'volume', 'navigation'))
     if not (0 < t['pinch_on'] < t['pinch_off'] and 0 < t['smoothing'] <= 1
-            and v['min_ratio'] < v['max_ratio'] and 0 <= m['margin'] < .5
-            and 0 < m['slow'] <= m['fast'] <= 1 and m['acceleration'] > 0):
+            and v['min_ratio'] < v['max_ratio'] and 0 <= m['thumb_release'] < m['thumb_click']
+            and m['speed'] > 0 and 0 < d['pinch_on'] < d['pinch_off']):
         raise ValueError('Seuils de suivi, souris ou volume invalides')
     if any(len(color) != 3 or any(type(ch) is not int or not 0 <= ch <= 255 for ch in color)
            for color in d['colors_bgr']):
@@ -91,9 +92,10 @@ class Controller:
         self.mode = mode
         self.intent.reset()
         self.feedback = self.cfg['modes'][mode]['title']
-        if isinstance(self.intent, (Mouse, Desktop)):
+        if isinstance(self.intent, Mouse):
             self.mac.ready()
         self.armed = self.intent.system
+        self.feedback = self.intent.enter() or self.feedback
 
     def hold(self, name, now, delay):
         if self.candidate != name:
@@ -143,12 +145,21 @@ class Controller:
         h, w = shape[:2]
         f = Frame(now, list(hands.values()), w, h)
         t = self.cfg['tracking']
+        drawing = isinstance(self.intent, Drawing)
+        thresholds = self.cfg['drawing'] if drawing else t
+
+        def ratio(p):
+            if drawing:
+                # Depth estimates fluctuate when the fingertips occlude each other.
+                return float(np.linalg.norm(p[4,:2]-p[8,:2])/max(np.linalg.norm(p[0]-p[9]), 1e-6))
+            return pinch_ratio(p)
+
         f.hand, f.left = hands.get('Right'), hands.get('Left')
         if self.cfg['navigation']['swap_hands']:
             f.hand, f.left = f.left, f.hand
         if f.left is not None:
             f.left_pose = finger_pose(f.left, t['finger_cosine'])
-            self.left_pinch = pinch_ratio(f.left) < t['pinch_off' if self.left_pinch else 'pinch_on']
+            self.left_pinch = ratio(f.left) < thresholds['pinch_off' if self.left_pinch else 'pinch_on']
             f.left_draw = matches(self.cfg['bindings']['draw'], f.left_pose, self.left_pinch, len(hands))
         else:
             self.left_pinch = False
@@ -157,8 +168,8 @@ class Controller:
             return f
         if f.hand is not None:
             f.pose = finger_pose(f.hand, t['finger_cosine'])
-            f.ratio = pinch_ratio(f.hand)
-            self.pinched = f.pinch = f.ratio < t['pinch_off' if self.pinched else 'pinch_on']
+            f.ratio = ratio(f.hand)
+            self.pinched = f.pinch = f.ratio < thresholds['pinch_off' if self.pinched else 'pinch_on']
             f.active = {name for name, rule in self.cfg['bindings'].items()
                         if rule['mode'] == self.mode and matches(rule, f.pose, f.pinch, len(hands))}
         else:

@@ -7,43 +7,55 @@ class Mouse(Intent):
 
     def reset(self):
         super().reset()
-        self.cursor = None
-        self.history = []
+        self.last = None
+        self.thumb = None
+        self.pressed = False
+        self.detail = 'Index · direction'
 
     def update(self, f):
         c = self.cfg['mouse']
         message = self.swipe(f, 'tabs', lambda dx: self.mac.tabs(dx, c))
         if not f.armed:
             return message
-        if 'click' in f.active and self.history:
-            last = self.history[-1][0]
-            anchor = self.history[0][1]
-            self.history.clear()
-            if f.now-last <= c['tap_window'] and self.ready('click', f.now, c['tap_cooldown']):
-                self.cursor = anchor.copy()
-                return self.mac.click_at(tuple(map(int, anchor)))
-        if 'pointer' in f.active:
-            size = np.array(self.mac.ready().size())
-            pos = f.hand[8, :2] / [f.width, f.height]
-            m = c['margin']
-            target = np.clip((pos-m)/(1-2*m), .005, .995) * size
-            if self.cursor is None:
-                self.cursor = target
-            delta = target - self.cursor
-            speed = min(1., np.linalg.norm(delta/size)/c['acceleration'])
-            self.cursor += delta * (c['slow'] + speed*(c['fast']-c['slow']))
-            self.mac.move(tuple(map(int, self.cursor)))
-            self.history = [p for p in self.history if f.now-p[0] <= c['tap_history']]
-            self.history.append((f.now, self.cursor.copy()))
-        elif 'click' not in f.active and not (f.pinch and f.pose == '1000'):
-            self.history.clear()
-            self.cursor = None
+        if 'pointer' not in f.active:
+            self.last = self.thumb = None
+            self.pressed = False
+            self.detail = 'Curseur arrêté'
             if 'scroll' in f.active:
                 offset = .5 - f.hand[8, 1]/f.height
                 if abs(offset) > c['scroll_deadzone'] and self.ready('scroll', f.now, c['scroll_interval']):
                     return self.mac.scroll(1 if offset > 0 else -1)
+            return message
 
-        return message
+        p = f.hand
+        palm = max(np.linalg.norm(p[0]-p[9]), 1e-6)
+        spread = np.linalg.norm(p[4]-p[5])/palm
+        if self.thumb is None:
+            self.thumb = spread
+        self.thumb = min(self.thumb, spread)
+        delta = spread-self.thumb
+        dt = min(.08, f.now-self.last) if self.last is not None else 0
+        self.last = f.now
+        gui = self.mac.ready()
+        if delta <= c['thumb_release']:
+            self.pressed = False
+        if delta >= c['thumb_click'] and not self.pressed:
+            self.pressed = True
+            if self.ready('click', f.now, c['click_interval']):
+                self.detail = 'Clic · ramener le pouce'
+                return self.mac.click_at(tuple(gui.position()))
+        if self.pressed or delta > c['thumb_release']:
+            return
+
+        # Index direction relative to its knuckle, independent of wrist position.
+        direction = (p[8,:2]-p[5,:2])/palm
+        direction[np.abs(direction) < c['deadzone']] = 0
+        direction /= max(1., np.linalg.norm(direction))
+        self.detail = 'Index · direction'
+        if dt and direction.any():
+            size = np.array(gui.size())
+            target = np.array(gui.position()) + dt*c['speed']*direction
+            self.mac.move(tuple(map(int, np.clip(target.round(), 2, size-3))))
 
     def key(self, key, armed, root, shape):
         if armed and key == self.cfg['keys']['test']:

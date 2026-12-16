@@ -3,7 +3,9 @@
     "index": 0,
     "width": 960,
     "height": 540,
-    "confidence": 0.6
+    "confidence": 0.6,
+    "retry_seconds": 1,
+    "read_failures": 5
   },
   "tracking": {
     "finger_cosine": -0.72,
@@ -21,12 +23,8 @@
     "deadband": 4
   },
   "mouse": {
-    "margin": 0.23,
     "scroll_interval": 0.18,
     "scroll_deadzone": 0.12,
-    "slow": 0.26,
-    "fast": 0.87,
-    "acceleration": 0.09,
     "swipe_cooldown": 0.85,
     "tab_right": [
       "ctrl",
@@ -37,9 +35,11 @@
       "shift",
       "tab"
     ],
-    "tap_window": 0.35,
-    "tap_history": 0.1,
-    "tap_cooldown": 0.28
+    "speed": 850,
+    "deadzone": 0.19,
+    "thumb_click": 0.32,
+    "thumb_release": 0.14,
+    "click_interval": 0.35
   },
   "drawing": {
     "width": 6,
@@ -73,7 +73,9 @@
     "still_px": 9,
     "min_shape": 35,
     "line_error": 0.09,
-    "circle_error": 0.2
+    "circle_error": 0.2,
+    "pinch_on": 0.4,
+    "pinch_off": 0.55
   },
   "shazam": {
     "folder": "~/Documents/Projects/Shazam",
@@ -89,13 +91,7 @@
     "pointer": {
       "mode": "2",
       "pose": "1000",
-      "description": "Index seul · déplacer",
-      "pinch": false
-    },
-    "click": {
-      "mode": "2",
-      "pose": "0000",
-      "description": "Plier brièvement l’index · clic"
+      "description": "Index · diriger, pouce écarté · clic"
     },
     "scroll": {
       "mode": "2",
@@ -111,7 +107,7 @@
       "mode": "3",
       "pose": "1001",
       "hold": 0.8,
-      "description": "Index + auriculaire · Shazam"
+      "description": "Index + auriculaire · ouvrir/fermer Shazam"
     },
     "cube": {
       "mode": "4",
@@ -120,14 +116,15 @@
     },
     "draw": {
       "mode": "5",
-      "pose": "*000",
+      "pose": "****",
       "pinch": true,
       "description": "Pincer · tracer, relâcher · lever"
     },
     "erase": {
       "mode": "5",
       "pose": "1100",
-      "description": "Index + majeur · gommer"
+      "description": "Index + majeur · gommer",
+      "pinch": false
     },
     "tabs": {
       "mode": "2",
@@ -139,14 +136,22 @@
       "mode": "5",
       "pose": "1001",
       "hold": 0.45,
-      "description": "Index + auriculaire · couleur"
+      "description": "Index + auriculaire · couleur",
+      "pinch": false
     },
     "clear": {
       "mode": "5",
       "pose": "1111",
       "description": "Paume droite rapide ↔ effacer tout",
       "distance": 0.25,
-      "seconds": 0.4
+      "seconds": 0.4,
+      "pinch": false
+    },
+    "voice": {
+      "mode": "0",
+      "pose": "1111",
+      "hold": 0.8,
+      "description": "Paume droite · chat vocal"
     }
   },
   "start": "5",
@@ -187,6 +192,11 @@
       "pose": "1111",
       "description": "5 doigts",
       "thumb": true
+    },
+    "0": {
+      "title": "Codex",
+      "pose": "1001",
+      "description": "Index + auriculaire"
     }
   },
   "cube": {
@@ -208,5 +218,13 @@
     "colors": "6789",
     "increase": "+=",
     "decrease": "-"
+  },
+  "codex": {
+    "shortcut": [
+      "ctrl",
+      "shift",
+      "v"
+    ],
+    "bundle": "com.openai.codex"
   }
 }

@@ -10,6 +10,19 @@ class Intent:
         self.started = {}
         self.sent = {}
         self.path = []
+        self.latched = set()
+
+    def enter(self):
+        pass
+
+    def trigger(self, name, frame):
+        if name not in frame.active:
+            self.latched.discard(name)
+        held = self.held(name, frame, self.cfg['bindings'][name]['hold'])
+        if held and name not in self.latched:
+            self.latched.add(name)
+            return True
+        return False
 
     def held(self, name, frame, seconds):
         if name not in frame.active:

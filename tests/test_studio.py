@@ -38,7 +38,7 @@ class StudioTests(unittest.TestCase):
             self.ctrl.step({'Left': left}, self.image.shape, 0)
             self.ctrl.step({'Left': left}, self.image.shape, .8)
             self.assertEqual(self.ctrl.mode, mode)
-            self.assertEqual(self.ctrl.armed, mode in '123')
+            self.assertEqual(self.ctrl.armed, mode in '1230')
             self.ctrl.step({}, self.image.shape, 1)
         self.mac.click_at.assert_not_called()
 
@@ -120,18 +120,49 @@ class StudioTests(unittest.TestCase):
 
     def test_mouse(self):
         self.ctrl.select('2')
-        self.mac.ready.return_value.size.return_value = (1000,500)
-        self.step(0,'1000')
-        self.step(.02,'1000',False,200)
-        self.assertEqual(self.mac.move.call_count,2)
+        gui = self.mac.ready.return_value
+        gui.size.return_value = (1000,500)
+        gui.position.return_value = (400,300)
+        p = hand('1000')
+        p[4] = p[5]
+        self.ctrl.step({'Right':p},self.image.shape,0)
+        self.ctrl.step({'Right':p},self.image.shape,.04)
+        self.mac.move.assert_called_once_with((400,266))
+        p[4,0] += 25
         for t in (.1,.2):
-            self.step(t,'0000',True)
-        self.mac.click_at.assert_called_once_with(self.mac.move.call_args_list[0].args[0])
+            self.ctrl.step({'Right':p},self.image.shape,t)
+        self.mac.click_at.assert_called_once_with((400,300))
+        self.assertEqual(self.mac.move.call_count,1)
         self.step(.3,'1111')
         self.step(.5,'1111',False,190)
         self.mac.tabs.assert_called_once()
         self.step(3,None)
         self.assertTrue(self.ctrl.armed)
+
+    def test_voice_and_shazam(self):
+        self.ctrl.select('0')
+        self.mac.open_codex.assert_called_once()
+        for t in (0,1,2):
+            self.step(t,'1111')
+        self.mac.voice.assert_called_once()
+        self.ctrl.select('3')
+        for t in (3,4,5):
+            self.step(t,'1001')
+        self.step(6,'0000')
+        for t in (7,8):
+            self.step(t,'1001')
+        self.assertEqual(self.mac.shazam.call_count,2)
+        mac = Mac()
+        mac.proc = Mock()
+        mac.proc.poll.return_value = None
+        mac.shazam({})
+        mac.proc.terminate.assert_called_once()
+
+    def test_pinch_with_extended_fingers(self):
+        p = hand('1111',pinch=True)
+        p[4,2] = 40
+        self.ctrl.step({'Right':p},self.image.shape,0)
+        self.assertFalse(self.ctrl.intent.render(self.image,True)[50,100].any())
 
     def test_volume(self):
         self.ctrl.select('1')

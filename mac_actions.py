@@ -2,8 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
-import time
-import logging
+import shutil
 
 class Mac:
     def __init__(self):
@@ -45,8 +44,24 @@ class Mac:
     def desktop(self, d):
         self.ready().hotkey('ctrl', 'right' if d > 0 else 'left')
         return 'Raccourci envoyé · bureau ' + ('suivant' if d > 0 else 'précédent')
+    def open_codex(self, root):
+        cli = shutil.which('codex') or '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
+        subprocess.run([cli, 'app', str(root)], check=True, timeout=10)
+        return 'Codex · montrer la paume droite pour parler'
+
+    def voice(self, cfg):
+        from AppKit import NSWorkspace
+        gui = self.ready()
+        active = NSWorkspace.sharedWorkspace().frontmostApplication()
+        if not active or active.bundleIdentifier() != cfg['bundle']:
+            return 'Mettre Codex au premier plan puis refaire le geste'
+        gui.hotkey(*cfg['shortcut'])
+        return 'Raccourci vocal envoyé à Codex'
+
     def shazam(self,cfg):
-        if self.proc and self.proc.poll() is None: return 'RUNNING Shazam (already launched)'
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+            return 'Arrêt de Shazam demandé'
         folder=Path(cfg['folder']).expanduser(); exe=Path(cfg['python']).expanduser(); script=Path(cfg['script']).expanduser()
         if not exe.is_absolute(): exe=folder/exe
         if not script.is_absolute(): script=folder/script
