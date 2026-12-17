@@ -1,6 +1,6 @@
 # Gesture and keyboard guide
 
-Gesture Studio starts in **mode 1, Mouse and desktops**, with the window maximized. On the desktop containing Gesture Studio, switch modes by showing only your left hand and holding the gesture for 0.65 seconds without pinching. The selected mode takes effect immediately.
+Midas starts in **mode 1, Mouse and desktops**, with the window maximized. On the desktop containing Midas, switch modes by showing only your left hand and holding the gesture for 0.65 seconds without pinching. The selected mode takes effect immediately.
 
 | Key | Mode | Left-hand gesture |
 |---|---|---|
@@ -29,7 +29,7 @@ Hold up only your **right pinky** for 0.65 seconds. Look for **PAUSED** in the m
 
 ## Mouse and desktops
 
-If you see **Mouse blocked**, click **Open Accessibility Settings**. In **Privacy & Security → Accessibility**, enable the trusted launcher identified by the macOS prompt. Running through Shortcuts may require separate approval from running in Terminal. Documents and Camera permissions do not grant mouse control. Gesture Studio checks again automatically. If macOS still reports blocked access, quit and reopen the app using the same launcher.
+If you see **Mouse blocked**, click **Open Accessibility Settings**. In **Privacy & Security → Accessibility**, enable the trusted launcher identified by the macOS prompt. Running through Shortcuts may require separate approval from running in Terminal. Documents and Camera permissions do not grant mouse control. Midas checks again automatically. If macOS still reports blocked access, quit and reopen the app using the same launcher.
 
 **Move the pointer.** Raise your index finger with your thumb tucked in. The ring centers on your starting position. Tracking combines finger and palm movement to soften small rotations. Inside the green ring, holding still stops the pointer. Outside the ring, the indicator turns orange and the pointer keeps moving. Move farther out to accelerate. To recenter, close your right fist for a quarter of a second and raise your index finger again.
 
@@ -49,9 +49,9 @@ Stay near the center band to read slowly or move toward the edge to speed up. Sc
 
 **Switch desktops.** Swipe horizontally with an open palm. Swipe right for the desktop on the left and left for the desktop on the right. Cover at least 8% of the frame width within 0.65 seconds. The yellow bar shows progress. Wait 0.85 seconds between swipes.
 
-**Return to Gesture Studio.** In mouse mode, open your right hand, close it, reopen it and close it again. Leave 0.2 to 0.95 seconds between closures. The app asks macOS to bring its main window forward.
+**Return to Midas.** In mouse mode, open your right hand, close it, reopen it and close it again. Leave 0.2 to 0.95 seconds between closures. The app asks macOS to bring its main window forward.
 
-On other desktops, Gesture Studio stays in Mouse and desktops mode. Left-hand mode selection is disabled until you return. A camera preview in the upper-right corner shows detected fingers, the current action and feedback. Clicks pass through it. When you return to Gesture Studio's desktop, the preview disappears and the main window expands to the available screen area. To disable the preview, set `window.preview` to `false` and restart.
+On other desktops, Midas stays in Mouse and desktops mode. Left-hand mode selection is disabled until you return. A camera preview in the upper-right corner shows detected fingers, the current action and feedback. Clicks pass through it. When you return to Midas's desktop, the preview disappears and the main window expands to the available screen area. To disable the preview, set `window.preview` to `false` and restart.
 
 If the bar fills but the desktop stays the same, check that a desktop exists in that direction. Try **Control + Left Arrow** or **Control + Right Arrow** on the keyboard. Check Mission Control shortcuts in macOS Keyboard settings and grant the Python launcher Accessibility access. Select mode 1 again after making changes.
 
@@ -73,13 +73,13 @@ Fold your middle, ring and little fingers. Vary the distance between your thumb 
 
 ## Shazam
 
-This optional mode requires [Karaoke Live](https://github.com/gmyrrrr/Shazam). Follow the [installation steps](../README.md#optional-music-recognition). At startup and on **R**, Gesture Studio checks the script and executable. For the standard virtual environment it also looks for ShazamIO and sounddevice. Custom launchers manage their own dependencies. If the mode shows **Not installed**, key **4** and its selection gesture leave the current mode unchanged.
+This optional mode requires [Karaoke Live](https://github.com/gmyrrrr/Shazam). Follow the [installation steps](../README.md#optional-music-recognition). At startup and on **R**, Midas checks the script and executable. For the standard virtual environment it also looks for ShazamIO and sounddevice. Custom launchers manage their own dependencies. If the mode shows **Not installed**, key **4** and its selection gesture leave the current mode unchanged.
 
 - **Start or stop** by raising your right index and little fingers for 0.55 seconds or pressing **K**. Release before repeating.
-- **Restart recognition** by showing your open right palm for 0.7 seconds, pressing **J** or clicking **Restart recognition**. This restarts the process launched by Gesture Studio and resets the song and timing offset. If that process is stopped, the command starts it. Separately launched instances are unaffected.
+- **Restart recognition** by showing your open right palm for 0.7 seconds, pressing **J** or clicking **Restart recognition**. This restarts the process launched by Midas and resets the song and timing offset. If that process is stopped, the command starts it. Separately launched instances are unaffected.
 - The **Reset** button in Karaoke Live only resets the lyrics timing offset.
 
-The external script uses the microphone and online music recognition and lyrics services. When launched from Gesture Studio, it records five seconds of audio and waits three seconds between attempts. Network response time adds to the delay. If recognition misses songs, set `shazam.sample_seconds` to 8, press **R** and restart recognition.
+The external script uses the microphone and online music recognition and lyrics services. When launched from Midas, it records five seconds of audio and waits three seconds between attempts. Network response time adds to the delay. If recognition misses songs, set `shazam.sample_seconds` to 8, press **R** and restart recognition.
 
 ## 3D Cube
 
@@ -91,11 +91,11 @@ Pinch your right thumb and index finger, release and pinch again. Allow 0.16 to 
 
 ## Codex
 
-Selecting Codex opens the project with `codex app`. Wait for the project to open in the foreground, then show your right palm for 0.8 seconds to send **Control + Shift + V**. This requires voice chat in Codex, microphone access for Codex and Accessibility access for the Python launcher. Gesture Studio does not record audio itself. Codex determines which conversation opens.
+Selecting Codex opens the project with `codex app`. Wait for the project to open in the foreground, then show your right palm for 0.8 seconds to send **Control + Shift + V**. This requires voice chat in Codex, microphone access for Codex and Accessibility access for the Python launcher. Midas does not record audio itself. Codex determines which conversation opens.
 
 ## Keyboard shortcuts
 
-These shortcuts work while the Gesture Studio window has focus.
+These shortcuts work while the Midas window has focus.
 
 | Keys | Action |
 |---|---|

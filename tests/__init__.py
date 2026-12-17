@@ -1,1 +1,1 @@
-"""Test Gesture Studio without a physical camera."""
+"""Test Midas without a physical camera."""

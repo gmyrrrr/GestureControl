@@ -1,8 +1,8 @@
-# Gesture Studio
+# Midas
 
 Use your webcam to move the pointer, switch desktops, draw with both hands, change the volume or manipulate 3D shapes. Hand tracking runs locally with MediaPipe.
 
-**macOS only** · Tested with Python 3.12 · [Gesture guide](docs/gestures.md) · [How it works](docs/engineering.md) · [Settings](config/gestures.json)
+**macOS only** · Tested with Python 3.12 · [Gesture guide](docs/gestures.md) · [File guide](docs/files.md) · [How it works](docs/engineering.md) · [Settings](config/gestures.json)
 
 ## Quick start
 
@@ -22,11 +22,11 @@ Copy this block into Terminal. It puts the project in your home folder and insta
 
 ```sh
 cd "$HOME"
-git clone https://github.com/gmyrrrr/GestureControl.git
-cd GestureControl
+git clone https://github.com/gmyrrrr/GestureControl.git Midas
+cd Midas
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python gesture_control.py
+.venv/bin/python midas.py
 ```
 
 Already cloned the repository? Open Terminal in the project folder and start at the `python3.12 -m venv .venv` line.
@@ -59,8 +59,8 @@ To switch without the keyboard, show only your left hand and hold a [mode gestur
 ### Launch again
 
 ```sh
-cd "$HOME/GestureControl"
-.venv/bin/python gesture_control.py
+cd "$HOME/Midas"
+.venv/bin/python midas.py
 ```
 
 ## Optional music recognition
@@ -76,7 +76,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-If you already have the project, skip cloning and use your existing folder. Set `shazam.folder` in [settings](config/gestures.json) if you chose a different location. Return to Gesture Studio, press **R**, then **4** and **K**. This starts microphone capture and online song recognition. Press **K** again to stop. Pausing gestures leaves the karaoke process running.
+If you already have the project, skip cloning and use your existing folder. Set `shazam.folder` in [settings](config/gestures.json) if you chose a different location. Return to Midas, press **R**, then **4** and **K**. This starts microphone capture and online song recognition. Press **K** again to stop. Pausing gestures leaves the karaoke process running.
 
 ## Troubleshooting
 
@@ -90,7 +90,7 @@ If you already have the project, skip cloning and use your existing folder. Set 
 
 ## Follow a click through the code
 
-1. [gesture_control.py](gesture_control.py) calls [main()](src/app.py), which creates the window and starts the background tracking thread.
+1. [midas.py](midas.py) calls [main()](src/app.py), which creates the window and starts the background tracking thread.
 2. [capture.py](src/capture.py) reads a camera frame. [hand_tracking.py](src/hand_tracking.py) locates the fingers. [continuity.py](src/continuity.py) tracks palm positions across frames to reduce left and right hand mix-ups.
 3. [frame.py](src/frame.py) assigns hand roles and measures finger poses. [controller.py](src/controller.py) checks [pause.py](src/pause.py) before routing gestures to the active mode.
 4. [mouse.py](src/intents/mouse.py) tracks the right index finger. [gestures.py](src/gestures.py) recognizes a left fist and the controller pauses the pointer while [mac_actions.py](src/mac_actions.py) sends a click. The same gesture module detects a double right fist to return to the controller and a clap to quit.

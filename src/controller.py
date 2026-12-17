@@ -258,7 +258,7 @@ class Controller:
                 f.pose, now, self.cfg["mouse"]
             ):
                 self.home_request += 1
-                self.feedback = "Returning to Gesture Studio"
+                self.feedback = "Returning to Midas"
                 self.intent.reset()
                 return f
             if self.left_click.update(f, self.away, self.cfg):

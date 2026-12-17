@@ -1,4 +1,4 @@
-"""Run Karaoke in its own Python environment with the timing settings from Gesture Studio."""
+"""Run Karaoke in its own Python environment with the timing settings from Midas."""
 
 import importlib.util
 import sys

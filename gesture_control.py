@@ -1,6 +1,6 @@
-"""Start Gesture Studio with .venv/bin/python gesture_control.py."""
+"""Compatibility launcher for existing Midas shortcuts."""
 
-from src.app import main
+from midas import main
 
 if __name__ == "__main__":
     main()

@@ -26,7 +26,7 @@ class Studio:
         cfg = controller.cfg["window"]
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         w, h = int(sw * cfg["width"]), int(sh * cfg["height"])
-        root.title("Gesture Studio")
+        root.title("Midas")
         root.geometry(f"{w}x{h}+{(sw - w) // 2}+{(sh - h) // 2}")
         root.minsize(min(800, sw), min(540, sh))
         self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0)
@@ -92,7 +92,7 @@ class Studio:
             )
 
         c.create_rectangle(split, 0, w, h, fill=PANEL, outline="")
-        label(20, 30, "GESTURE   /   STUDIO", 17, MINT, True)
+        label(20, 30, "MIDAS", 17, MINT, True)
         label(split - 114, 30, f"{fps:.0f}  FPS", 13, MUTED)
         ih, iw = image.shape[:2]
         scale = min((split - 32) / iw, (h - 148) / ih)

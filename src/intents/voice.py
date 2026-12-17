@@ -6,7 +6,7 @@ from .base import Intent
 
 class Voice(Intent):
     system = True
-    detail = "Codex · GestureControl"
+    detail = "Codex · Midas"
 
     def enter(self):
         return self.mac.open_codex(ROOT)
