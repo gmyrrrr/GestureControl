@@ -112,8 +112,8 @@ class StudioTests(unittest.TestCase):
 
         with patch.object(Q, "CGEventPost") as post:
             mac.desktop(1)
-            self.assertEqual(post.call_count, 2)
-            event = post.call_args.args[1]
+            self.assertEqual(post.call_count, 4)
+            event = post.call_args_list[1].args[1]
             self.assertEqual(
                 Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode), 124
             )
@@ -126,7 +126,8 @@ class StudioTests(unittest.TestCase):
             self.step(t, "1111", False, x)
         self.assertEqual(len(self.ctrl.intent.strokes), 1)
 
-    def test_mouse(self):
+    def test_optional_thumb_click(self):
+        self.ctrl.cfg["mouse"]["thumb_enabled"] = True
         self.ctrl.select("1")
         gui = self.mac.ready.return_value
         gui.size.return_value = (1000, 500)

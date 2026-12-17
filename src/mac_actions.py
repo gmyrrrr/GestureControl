@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 
@@ -12,6 +13,19 @@ class Mac:
         self.proc = None
         self.restart_cfg = None
 
+    @staticmethod
+    def can_control():
+        from Quartz import CGPreflightPostEventAccess
+
+        return bool(CGPreflightPostEventAccess())
+
+    @staticmethod
+    def request_control():
+        """Ask macOS to identify the current launcher in the permission prompt."""
+        from Quartz import CGRequestPostEventAccess
+
+        return bool(CGRequestPostEventAccess())
+
     def ready(self):
         if self.gui is None:
             import pyautogui
@@ -19,9 +33,7 @@ class Mac:
             self.gui = pyautogui
             self.gui.PAUSE = 0
             self.gui.FAILSAFE = True
-        from Quartz import CGPreflightPostEventAccess
-
-        if not CGPreflightPostEventAccess():
+        if not self.can_control():
             raise PermissionError(
                 "Allow the Python launcher in System Settings > Privacy & Security > Accessibility"
             )
@@ -77,17 +89,23 @@ class Mac:
         import Quartz as Q
 
         self.ready().failSafeCheck()
-        # Set the Control modifier explicitly on macOS arrow key events.
+        # Post the modifier transition as well as the arrow, like a physical keyboard.
         code = 124 if d > 0 else 123
-        for down in (True, False):
-            event = Q.CGEventCreateKeyboardEvent(None, code, down)
-            Q.CGEventSetFlags(
-                event,
-                Q.kCGEventFlagMaskControl
-                | Q.kCGEventFlagMaskSecondaryFn
-                | Q.kCGEventFlagMaskNumericPad,
-            )
+        ctrl = Q.kCGEventFlagMaskControl
+        flags = ctrl | Q.kCGEventFlagMaskSecondaryFn | Q.kCGEventFlagMaskNumericPad
+
+        def post(key, down, modifiers):
+            event = Q.CGEventCreateKeyboardEvent(None, key, down)
+            Q.CGEventSetFlags(event, modifiers)
             Q.CGEventPost(Q.kCGHIDEventTap, event)
+
+        post(59, True, ctrl)
+        try:
+            post(code, True, flags)
+            time.sleep(0.025)
+            post(code, False, flags)
+        finally:
+            post(59, False, 0)
         return (
             "Ctrl + "
             + ("→" if d > 0 else "←")

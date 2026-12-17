@@ -25,6 +25,26 @@ class WorkspaceTests(unittest.TestCase):
             hands["Right"] = left
         return self.ctrl.step(hands, self.image.shape, now)
 
+    def test_mouse_recovers_after_access_grant(self):
+        self.mac.can_control.return_value = False
+        self.ctrl = Controller(load(), self.mac)
+        self.step(0, hand("1000"))
+        self.assertTrue(self.ctrl.access_pending)
+        self.assertFalse(self.ctrl.armed)
+        self.mac.ready.assert_not_called()
+        self.mac.can_control.return_value = True
+        self.step(1, hand("1000"))
+        self.assertTrue(self.ctrl.armed)
+        self.assertFalse(self.ctrl.access_pending)
+        self.mac.move.assert_not_called()
+        self.mac.ready.side_effect = PermissionError()
+        self.step(1.1, hand("1000"))
+        self.assertTrue(self.ctrl.access_pending)
+        self.ctrl.select("2")
+        self.step(2, None)
+        self.assertFalse(self.ctrl.access_pending)
+        self.assertFalse(self.ctrl.armed)
+
     def test_default_and_mirrored_swipe(self):
         self.assertEqual(self.ctrl.mode, "1")
         self.step(0, hand("1111", 100))

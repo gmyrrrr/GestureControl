@@ -33,6 +33,9 @@ class Studio:
         self.canvas.pack(fill="both", expand=True)
         self.canvas.create_text(w / 2, h / 2, text="Starting camera…", fill=MINT)
         self.photo = None
+        self.access = tk.Button(
+            root, text="Open Accessibility Settings", command=self.open_accessibility
+        )
         self.retry = tk.Button(
             root,
             text="Restart recognition",
@@ -40,6 +43,14 @@ class Studio:
                 dispatch(self.ctrl.cfg["keys"]["retry"]) if dispatch else None
             ),
         )
+
+    def open_accessibility(self):
+        from AppKit import NSURL, NSWorkspace
+
+        url = NSURL.URLWithString_(
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        )
+        NSWorkspace.sharedWorkspace().openURL_(url)
 
     def show(self, image, f, fps):
         c, ctrl = self.canvas, self.ctrl
@@ -53,6 +64,10 @@ class Studio:
         split = w - side
         unit = min(1.35, h / 690, side / 350)
 
+        if ctrl.access_pending:
+            self.access.place(x=split + 18, y=350 * unit, width=side - 36, height=36)
+        else:
+            self.access.place_forget()
         if isinstance(intent, Shazam):
             self.retry.configure(text=f"Restart recognition  ({keys['retry'].upper()})")
             self.retry.place(x=split + 18, y=290 * unit, width=side - 36, height=36)
@@ -96,7 +111,13 @@ class Studio:
             label(mid - 130, bottom - 41, intent.detail, 16, INK, True)
             bar(mid - 130, bottom - 22, 260, intent.target / 100)
             bar(mid - 130, bottom - 13, 260, (intent.actual or 0) / 100, GOLD)
-        label(20, h - 62, "Left · mode     /     Right · action", 14, MUTED)
+        label(
+            20,
+            h - 62,
+            "Left · mode     /     Right · action     /     Clap · quit",
+            14,
+            MUTED,
+        )
         label(
             20,
             h - 28,
@@ -140,10 +161,12 @@ class Studio:
                 14,
                 MUTED,
             )
-        if isinstance(intent, Mouse):
+        if ctrl.access_pending:
+            row(407, "Waiting for macOS permission…", 14, GOLD)
+        elif isinstance(intent, Mouse):
             bar(x, 151 * unit, side - 42, abs(intent.swipe_fraction), GOLD)
-            row(363, "Swipe right → left desktop", 14, MUTED)
-            row(389, "Swipe left ← right desktop", 14, MUTED)
+            row(363, "Left fist · click", 14, MUTED)
+            row(389, "Double right fist · return here", 14, MUTED)
         if isinstance(intent, Volume):
             bar(x, 146 * unit, side - 42, (intent.target or 0) / 100)
             bar(x, 160 * unit, side - 42, (intent.actual or 0) / 100, GOLD)

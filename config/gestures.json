@@ -49,7 +49,11 @@
     "scroll_delay": 0.19,
     "boost_range": 0.18,
     "palm_weight": 0.38,
-    "scroll_slow": 0.38
+    "scroll_slow": 0.38,
+    "thumb_enabled": false,
+    "double_fist_seconds": 0.95,
+    "double_fist_min": 0.2,
+    "left_click_hold": 0.07
   },
   "drawing": {
     "width": 6,
@@ -98,7 +102,9 @@
     ],
     "circle_turns": 0.82,
     "circle_gap": 1.1,
-    "occlusion_seconds": 0.32
+    "occlusion_seconds": 0.32,
+    "edit_deadzone": 3,
+    "edit_min_radius": 6
   },
   "shazam": {
     "folder": "~/Documents/Projects/Shazam",
@@ -116,7 +122,7 @@
     "pointer": {
       "mode": "1",
       "pose": "1000",
-      "description": "Point · move past the ring to speed up"
+      "description": "Point right · left fist clicks"
     },
     "scroll": {
       "mode": "1",
@@ -128,7 +134,7 @@
       "mode": "1",
       "pose": "111*",
       "description": "Swipe palm to switch desktops",
-      "distance": 0.095,
+      "distance": 0.08,
       "seconds": 0.65,
       "invert": true
     },
@@ -147,7 +153,7 @@
       "mode": "2",
       "pose": "****",
       "pinch": true,
-      "description": "Pinch to draw · release to lift"
+      "description": "Pinch · hold to fit, move to edit"
     },
     "erase": {
       "mode": "2",
@@ -283,5 +289,15 @@
       "v"
     ],
     "bundle": "com.openai.codex"
+  },
+  "clap": {
+    "enabled": true,
+    "approach": 0.46,
+    "release": 0.55,
+    "apart": 2.6,
+    "touch": 1.05,
+    "travel": 0.48,
+    "vertical": 1.1,
+    "reopen": 1.85
   }
 }

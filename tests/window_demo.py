@@ -38,4 +38,15 @@ for size in ("800x540", "1100x700"):
                         x <= view.canvas.winfo_width()
                         and y <= view.canvas.winfo_height()
                     ), view.canvas.itemcget(item, "text")
+ctrl.mac.can_control.return_value = False
+ctrl.select("1")
+frame = ctrl.step({}, image.shape, 1)
+view.show(image, frame, 30)
+root.update()
+assert view.access.winfo_ismapped()
+ctrl.mac.can_control.return_value = True
+frame = ctrl.step({}, image.shape, 2)
+view.show(image, frame, 30)
+root.update()
+assert not view.access.winfo_ismapped()
 root.destroy()

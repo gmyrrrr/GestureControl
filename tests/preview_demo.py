@@ -39,6 +39,8 @@ def run():
         assert preview.panel.ignoresMouseEvents()
         assert preview.video.image() is not None
         assert "Mouse" in preview.labels[0].stringValue()
+        preview.return_home()
+        preview.home.makeKeyAndOrderFront_.assert_called_once()
         preview.home.isOnActiveSpace.return_value = True
         preview.update(image, frame, ctrl)
         root.update()

@@ -26,8 +26,8 @@ The first launch downloads the MediaPipe hand model. Grant camera access in **Sy
 1. [gesture_control.py](gesture_control.py) calls [main()](src/app.py), which creates the window and starts the background tracking thread.
 2. [capture.py](src/capture.py) reads a camera frame. [hand_tracking.py](src/hand_tracking.py) locates the fingers. [continuity.py](src/continuity.py) tracks palm positions across frames to reduce left and right hand mix-ups.
 3. [controller.py](src/controller.py) assigns each hand a role, recognizes gestures and sends a `Frame` to the active mode.
-4. [mouse.py](src/intents/mouse.py) measures how far the thumb moves away from the hand. When it crosses the click threshold, [mac_actions.py](src/mac_actions.py) sends a click to macOS.
-5. [studio.py](src/studio.py) shows the latest frame and gesture feedback. Tracking continues in the background. On other desktops, [preview.py](src/preview.py) displays the camera feed and gestures in a floating panel that lets clicks pass through.
+4. [mouse.py](src/intents/mouse.py) tracks the right index finger. [gestures.py](src/gestures.py) recognizes a left fist and the controller pauses the pointer while [mac_actions.py](src/mac_actions.py) sends a click. The same gesture module detects a double right fist to return to the controller and a clap to quit.
+5. [studio.py](src/studio.py) shows the latest frame and gesture feedback. Tracking continues in the background. On other desktops, the mode locks to Mouse and desktops and [preview.py](src/preview.py) displays the camera feed and gestures in a floating panel that lets clicks pass through.
 
 The controller has three states. In `ACTIVE`, the current mode handles gestures. In `SELECTING`, the controller waits for the left hand to hold a choice. In `LOCKED`, the selected mode stays active without repeatedly triggering the same selection.
 
@@ -83,7 +83,7 @@ The tests use simulated hands from [fixtures.py](tests/fixtures.py). None requir
 
 | Command | Coverage |
 |---|---|
-| `.venv/bin/python -m unittest discover -v` | [Modes and gestures](tests/test_studio.py), [desktops and drawing](tests/test_workspace.py), [tracking and restarts](tests/test_continuity.py), [background tracking and camera recovery](tests/test_background.py). |
+| `.venv/bin/python -m unittest discover -v` | [Modes and gestures](tests/test_studio.py), [workspace and shape interactions](tests/test_interactions.py), [desktops and drawing](tests/test_workspace.py), [tracking and restarts](tests/test_continuity.py), [background tracking and camera recovery](tests/test_background.py). |
 | `.venv/bin/python -m tests.window_demo` | [All six modes](tests/window_demo.py) at two window sizes. |
 | `.venv/bin/python -m tests.startup_demo` | [Tk and MediaPipe startup](tests/startup_demo.py) with simulated frames. |
 | `.venv/bin/python -m tests.preview_demo` | [Floating preview](tests/preview_demo.py) with a simulated camera image and desktop switch. |

@@ -36,7 +36,10 @@ def main():
         elif char:
             keys.put(char)
 
+    handled_home = 0
+
     def tick():
+        nonlocal handled_home
         try:
             item = frames.get_nowait()
         except Empty:
@@ -50,11 +53,22 @@ def main():
                 )
             else:
                 image, frame, view.ctrl, fps = item
+                if view.ctrl.quit_requested:
+                    done.set()
+                    root.destroy()
+                    return
+                if view.ctrl.home_request != handled_home:
+                    handled_home = view.ctrl.home_request
+                    preview.return_home()
+                previous = preview.away
                 preview.update(image, frame, view.ctrl)
+                if previous != preview.away:
+                    keys.put("workspace:away" if preview.away else "workspace:home")
                 if not preview.away or not preview.cfg["preview"]:
                     view.show(image, frame, fps)
         finally:
-            root.after(ctrl.cfg["window"]["refresh_ms"], tick)
+            if not done.is_set():
+                root.after(ctrl.cfg["window"]["refresh_ms"], tick)
 
     root.bind("<KeyPress>", key)
     info = NSProcessInfo.processInfo()
@@ -63,6 +77,8 @@ def main():
     )
     try:
         root.after_idle(preview.locate)
+        if ctrl.access_pending:
+            root.after_idle(ctrl.mac.request_control)
         worker.start()
         root.after(1, tick)
         root.mainloop()

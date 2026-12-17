@@ -107,7 +107,7 @@ class Mouse(Intent):
             1.0,
         )
         self.boost = strength > 0
-        self.detail = "Accelerating" if self.boost else "Move thumb outward to click"
+        self.detail = "Accelerating" if self.boost else "Close left fist to click"
         # Beyond the ring, add velocity in proportion to the overshoot.
         delta = tip - self.previous
         size = np.asarray(gui.size())
@@ -171,7 +171,7 @@ class Mouse(Intent):
             self.pressed = False
             self.center = None
             self.boost = False
-        if delta >= c["thumb_click"] and not self.pressed:
+        if c["thumb_enabled"] and delta >= c["thumb_click"] and not self.pressed:
             self.pressed = True
             if self.ready("click", f.now, c["click_interval"]):
                 self.detail = "Clicked · bring thumb back"

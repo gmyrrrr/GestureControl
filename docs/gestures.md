@@ -1,6 +1,6 @@
 # Gesture and keyboard guide
 
-Gesture Studio starts in **mode 1, Mouse and desktops**, with the window maximized. To switch modes, show only your left hand and hold the gesture for 0.65 seconds without pinching. The selected mode takes effect immediately.
+Gesture Studio starts in **mode 1, Mouse and desktops**, with the window maximized. On the desktop containing Gesture Studio, switch modes by showing only your left hand and holding the gesture for 0.65 seconds without pinching. The selected mode takes effect immediately.
 
 | Key | Mode | Left-hand gesture |
 |---|---|---|
@@ -17,11 +17,17 @@ Use your right hand for actions. Moving it out of view stops commands and keeps 
 
 Tracking uses recent palm positions to correct brief hand label changes. When tracking drops, movement pauses and the app retains the hand position for up to 0.20 seconds. Keep your hands apart and turn your palm toward the camera if a finger disappears. The pointer stays still while the hand is missing.
 
+## Quit from any mode
+
+**Clap once and separate your hands immediately.** Start with both open hands apart at the same height, bring both palms together within 0.46 seconds, then separate them within 0.55 seconds. Keep both hands in the camera frame. The app looks for motion and uses no microphone for this gesture. Quitting discards unsaved drawings. Press **S** in Drawing first to keep a PNG. Set `clap.enabled` to `false` to disable this gesture.
+
 ## Mouse and desktops
+
+If you see **Mouse blocked**, click **Open Accessibility Settings**. In **Privacy & Security → Accessibility**, enable the trusted launcher identified by the macOS prompt. Running through Shortcuts may require separate approval from running in Terminal. Documents and Camera permissions do not grant mouse control. Gesture Studio checks again automatically. If macOS still reports blocked access, quit and reopen the app using the same launcher.
 
 **Move the pointer.** Raise your index finger with your thumb tucked in. The ring centers on your starting position. Tracking combines finger and palm movement to soften small rotations. Inside the green ring, holding still stops the pointer. Outside the ring, the indicator turns orange and the pointer keeps moving. Move farther out to accelerate. To recenter, close your right fist for a quarter of a second and raise your index finger again.
 
-**Click.** Move your thumb outward while keeping your index finger raised. Bring the thumb back to recenter tracking.
+**Click.** Aim with your right index finger. Close your left fist for at least 0.07 seconds. The pointer pauses and clicks once at its current position. Open your left hand before the next click. On the controller desktop, keep your right hand visible while clicking because a left fist alone selects 3D. On other desktops the left fist works alone. The old thumb click is optional via `mouse.thumb_enabled` and starts disabled.
 
 **Scroll.** Raise your index and middle fingers together. Their position in the camera frame determines the direction and speed.
 
@@ -35,9 +41,11 @@ Stay near the center band to read slowly or move toward the edge to speed up. Sc
 
 **Switch tabs.** Start near the center and swipe horizontally with two fingers. Lower your fingers between swipes.
 
-**Switch desktops.** Swipe horizontally with an open palm. Swipe right for the desktop on the left and left for the desktop on the right. Cover at least 9.5% of the frame width within 0.65 seconds. The yellow bar shows progress. Wait 0.85 seconds between swipes.
+**Switch desktops.** Swipe horizontally with an open palm. Swipe right for the desktop on the left and left for the desktop on the right. Cover at least 8% of the frame width within 0.65 seconds. The yellow bar shows progress. Wait 0.85 seconds between swipes.
 
-On other desktops, a camera preview in the upper-right corner shows detected fingers, mode selection and feedback from the latest action. Clicks pass through it. When you return to Gesture Studio's desktop, the preview disappears and the main window expands to the available screen area. To disable the preview, set `window.preview` to `false` and restart.
+**Return to Gesture Studio.** In mouse mode, open your right hand, close it, reopen it and close it again. Leave 0.2 to 0.95 seconds between closures. The app asks macOS to bring its main window forward.
+
+On other desktops, Gesture Studio stays in Mouse and desktops mode. Left-hand mode selection is disabled until you return. A camera preview in the upper-right corner shows detected fingers, the current action and feedback. Clicks pass through it. When you return to Gesture Studio's desktop, the preview disappears and the main window expands to the available screen area. To disable the preview, set `window.preview` to `false` and restart.
 
 If the bar fills but the desktop stays the same, check that a desktop exists in that direction. Try **Control + Left Arrow** or **Control + Right Arrow** on the keyboard. Check Mission Control shortcuts in macOS Keyboard settings and grant the Python launcher Accessibility access. Select mode 1 again after making changes.
 
@@ -46,7 +54,9 @@ If the bar fills but the desktop stays the same, check that a desktop exists in 
 Drawing starts with black ink on white. Pinch the thumb and index finger of either or both hands in front of your palms. Keep the fingertips visible. Drawing starts after two consecutive frames and includes the first point. Depth estimation helps reject fingers that only overlap in the camera image.
 
 - **Lift the pen** by separating your fingers before moving across the page. A stroke can resume if a hidden fingertip reappears nearby within 0.32 seconds.
-- **Straighten a line or smooth a circle** by holding the pinch still for 0.48 seconds at the end of the stroke, then releasing. For a circle, complete at least 82% of a turn and finish near the starting point.
+- **Straighten a line or smooth a circle** by holding the pinch still for 0.48 seconds at the end of the stroke, then keeping the pinch closed to edit. For a circle, complete at least 82% of a turn and finish near the starting point.
+- **Move a fitted line** by moving the pinched hand. Both endpoints move together. Release to place it.
+- **Resize a fitted circle** by moving toward its center to shrink it or away to enlarge it. The center stays fixed. Release to finish. One undo removes the entire stroke, including its edits.
 - **Erase** by holding up your right index and middle fingers for 0.18 seconds. Spread your left thumb and index finger to enlarge the eraser or bring them together to shrink it. The diameter ranges from 12 to 155 pixels and stays set when you remove your left hand. The left hand cannot draw while adjusting the eraser. Release the pinch before drawing again. Press **U** once to undo the entire eraser pass.
 - **Change color** by raising your right index and little fingers for 0.45 seconds. Release before repeating.
 - **Clear the canvas** by swiping your open right palm horizontally across 16% of the frame in under 0.48 seconds. Press **U** to restore the drawing.

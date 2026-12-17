@@ -21,6 +21,16 @@ class SpacePreview:
         if self.home is not None:
             self.maximize()
 
+    def return_home(self):
+        if self.home is None:
+            self.locate()
+        if self.home is not None:
+            self.hide()
+            self.home.deminiaturize_(None)
+            A.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+            self.home.makeKeyAndOrderFront_(None)
+            self.maximize()
+
     def maximize(self):
         if (
             self.cfg["maximize"]
@@ -99,6 +109,8 @@ class SpacePreview:
         if "desktop" in frame.active:
             fraction = ctrl.intent.swipe_fraction
             action = f"Swipe {abs(fraction):.0%} · {action}"
+        if ctrl.away and "desktop" not in frame.active:
+            action = "Left fist clicks · double right fist returns"
         lines = [
             f"{selected}   {modes[selected]['title']}   "
             + (f"{ctrl.progress:.0%}" if ctrl.candidate else ""),

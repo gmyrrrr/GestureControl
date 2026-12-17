@@ -44,6 +44,16 @@ def load(path=CONFIG):
         and 0 < d["pinch_on"] < d["pinch_off"]
     ):
         raise ValueError("Invalid tracking, mouse or volume thresholds")
+    clap = cfg["clap"]
+    if not (
+        0 < clap["touch"] < clap["reopen"] < clap["apart"]
+        and min(clap[k] for k in ("approach", "release", "vertical", "travel")) > 0
+        and 0 < m["double_fist_min"] < m["double_fist_seconds"]
+        and m["left_click_hold"] > 0
+        and d["edit_deadzone"] >= 0
+        and d["edit_min_radius"] > 0
+    ):
+        raise ValueError("Invalid clap, fist or shape editing settings")
     if any(
         len(color) != 3
         or any(type(ch) is not int or not 0 <= ch <= 255 for ch in color)

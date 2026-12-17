@@ -5,6 +5,7 @@ from enum import Enum, auto
 
 import numpy as np
 
+from .gestures import Clap, DoubleFist, LeftClick
 from .hand_tracking import finger_pose, matches, pinch_ratio
 from .intents import INTENTS, Drawing, Mouse
 from .paths import ROOT
@@ -45,16 +46,43 @@ class Controller:
         self.intents = {
             k: INTENTS[r["intent"]](cfg, mac) for k, r in cfg["modes"].items()
         }
+        self.away = False
+        self.quit_requested = False
+        self.home_request = 0
         self.mode = cfg["start"]
         self.feedback = "Ready"
         self.stop()
-        self.armed = self.intent.system
+        self.enable_mode()
 
     @property
     def intent(self):
         return self.intents[self.mode]
 
+    def enable_mode(self):
+        self.armed = self.intent.system
+        if isinstance(self.intent, Mouse) and not self.mac.can_control():
+            self.wait_for_access()
+
+    def wait_for_access(self):
+        self.intent.reset()
+        self.armed = False
+        self.access_pending = True
+        self.next_check = 0.0
+        self.feedback = "Mouse blocked · allow this launcher in macOS Accessibility"
+
+    def set_workspace(self, away):
+        if self.away == away:
+            return
+        self.away = away
+        self.select(next(k for k, v in self.intents.items() if isinstance(v, Mouse)))
+        if away and self.armed:
+            self.feedback = "Mouse locked · double right fist to return"
+
     def stop(self):
+        self.clap = Clap()
+        self.double_fist = DoubleFist()
+        self.left_click = LeftClick()
+        self.access_pending = False
         self.intent.reset()
         self.armed = self.pinched = False
         self.left_pinch = False
@@ -65,13 +93,13 @@ class Controller:
         self.state = State.ACTIVE
 
     def select(self, mode):
+        if self.away and not isinstance(self.intents[mode], Mouse):
+            return
         self.stop()
         self.mode = mode
         self.intent.reset()
         self.feedback = self.cfg["modes"][mode]["title"]
-        if isinstance(self.intent, Mouse):
-            self.mac.ready()
-        self.armed = self.intent.system
+        self.enable_mode()
         self.feedback = self.intent.enter() or self.feedback
 
     def hold(self, name, now, delay):
@@ -82,7 +110,9 @@ class Controller:
 
     def key(self, key, shape):
         keys = self.cfg["keys"]
-        if key in self.intents:
+        if key in ("workspace:away", "workspace:home"):
+            self.set_workspace(key == "workspace:away")
+        elif key in self.intents:
             self.select(key)
         elif key == keys["reload"]:
             cfg = load()
@@ -153,6 +183,13 @@ class Controller:
         return bool(choice)
 
     def step(self, hands, shape, now):
+        if self.access_pending and now >= self.next_check:
+            self.next_check = now + 0.75
+            if self.mac.can_control():
+                self.intent.reset()
+                self.access_pending = False
+                self.armed = True
+                self.feedback = "Mouse ready · raise your index finger"
         h, w = shape[:2]
         f = Frame(now, list(hands.values()), w, h)
         t = self.cfg["tracking"]
@@ -187,14 +224,42 @@ class Controller:
             )
         else:
             self.left_pinch = False
+        if f.hand is not None:
+            f.pose = finger_pose(f.hand, t["finger_cosine"])
+        if self.quit_requested or self.clap.update(f, self.cfg):
+            self.quit_requested = True
+            return f
+        if self.clap.contact is not None:
+            return f
+        if isinstance(self.intent, Mouse):
+            if f.hand is not None and self.double_fist.update(
+                f.pose, now, self.cfg["mouse"]
+            ):
+                self.home_request += 1
+                self.feedback = "Returning to Gesture Studio"
+                self.intent.reset()
+                return f
+            if self.left_click.update(f, self.away, self.cfg):
+                self.intent.pause(now)
+                if self.armed and self.left_click.fired:
+                    try:
+                        self.feedback = self.mac.click_at(
+                            tuple(self.mac.ready().position())
+                        )
+                    except PermissionError:
+                        self.wait_for_access()
+                return f
+            # Both open hands may be preparing to clap, not swiping desktops.
+            if f.left_pose.count("1") >= 3 and f.pose.count("1") >= 3:
+                self.intent.reset()
+                return f
         if drawing and self.intent.erasing and f.hand is None:
             f.left_draw = False
-        elif self.navigate(f):
+        elif not self.away and self.navigate(f):
             self.intent.reset()
             return f
         if f.hand is not None:
             self.last_right = now
-            f.pose = finger_pose(f.hand, t["finger_cosine"])
             f.ratio = ratio(f.hand)
             self.pinched = f.pinch = (
                 f.ratio < thresholds["pinch_off" if self.pinched else "pinch_on"]
@@ -215,5 +280,11 @@ class Controller:
                 self.intent.reset()
                 return f
         f.armed = self.armed
-        self.feedback = self.intent.update(f) or self.feedback
+        if not self.access_pending:
+            try:
+                self.feedback = self.intent.update(f) or self.feedback
+            except PermissionError:
+                if not isinstance(self.intent, Mouse):
+                    raise
+                self.wait_for_access()
         return f

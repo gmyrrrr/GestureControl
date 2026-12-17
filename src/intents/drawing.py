@@ -18,7 +18,7 @@ class Pen:
     point: np.ndarray
     anchor: np.ndarray
     since: float
-    snapped: bool = False
+    fitted: np.ndarray | None = None
 
 
 class Drawing(Intent):
@@ -41,6 +41,13 @@ class Drawing(Intent):
 
     @property
     def detail(self):
+        for pen in self.pens.values():
+            if pen.fitted is not None:
+                return (
+                    "Move line · release to place"
+                    if len(pen.fitted) == 2
+                    else "Resize circle · release to set"
+                )
         if self.erasing:
             return f"Eraser · {self.settings['eraser_width']} px"
         return f"{len(self.strokes)} strokes   ·   {self.settings['width']} px"
@@ -157,7 +164,22 @@ class Drawing(Intent):
         if pen is None or pen.kind != kind:
             pen = self.pens[side] = Pen(kind, [], raw, raw, now)
             self.strokes.append((kind, pen.points))
-        if pen.snapped:
+        if pen.fitted is not None:
+            # Always transform the original fit to avoid accumulating rounding errors.
+            if np.linalg.norm(raw - pen.point) < c["edit_deadzone"]:
+                return
+            pen.point = raw.copy()
+            if len(pen.fitted) == 2:
+                points = pen.fitted + (raw - pen.anchor)
+            else:
+                center = (pen.fitted[0] + pen.fitted[(len(pen.fitted) - 1) // 2]) / 2
+                initial = np.linalg.norm(pen.anchor - center)
+                factor = max(c["edit_min_radius"], np.linalg.norm(raw - center)) / max(
+                    initial, 1.0
+                )
+                points = center + (pen.fitted - center) * factor
+            pen.points[:] = [tuple(map(int, xy)) for xy in points.round()]
+            self.layer = None
             return
         if np.linalg.norm(raw - pen.anchor) > c["still_px"]:
             pen.anchor, pen.since = raw, now
@@ -166,7 +188,8 @@ class Drawing(Intent):
             pen.since = now
             if fitted:
                 pen.points[:] = fitted
-                pen.snapped = True
+                pen.fitted = np.asarray(fitted, dtype=float)
+                pen.anchor = pen.point = raw.copy()
                 self.layer = None
                 return
         pen.point = pen.point + self.cfg["tracking"]["smoothing"] * (raw - pen.point)
