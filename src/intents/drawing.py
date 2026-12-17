@@ -1,4 +1,4 @@
-"""Gère les deux pinceaux, la gomme, les couleurs, l’historique et l’export PNG."""
+"""Manage both pens, the eraser, colors, stroke history and PNG export."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -42,8 +42,8 @@ class Drawing(Intent):
     @property
     def detail(self):
         if self.erasing:
-            return f"Gomme · {self.settings['eraser_width']} px"
-        return f"{len(self.strokes)} traits   ·   {self.settings['width']} px"
+            return f"Eraser · {self.settings['eraser_width']} px"
+        return f"{len(self.strokes)} strokes   ·   {self.settings['width']} px"
 
     def reset(self):
         super().reset()
@@ -67,7 +67,7 @@ class Drawing(Intent):
         erase = self.held("erase", f, c["erase_hold"])
         self.erasing = "erase" in f.active
         if self.erasing:
-            # Réserver la main gauche dès la pose, avant le délai de la gomme.
+            # Reserve the left hand as soon as the pose starts, before the eraser activates.
             self.left_locked = True
             if f.left is not None:
                 lo, hi = c["eraser_span"]
@@ -106,14 +106,14 @@ class Drawing(Intent):
             self.cleared = self.strokes
             self.strokes = []
         self.layer = None
-        return f"Dessin effacé · {self.cfg['keys']['undo'].upper()} pour restaurer"
+        return f"Canvas cleared · press {self.cfg['keys']['undo'].upper()} to restore"
 
     def trace(self, side, hand, kind, now):
         c = self.settings
         pen = self.pens.get(side)
         grace = c["occlusion_seconds"]
-        # Une profondeur incertaine pendant une rotation ne doit pas lever
-        # immédiatement un stylo déjà actif. Une ouverture nette le lève.
+        # Briefly preserve an active stroke when rotation makes depth unreliable.
+        # Clearly separated fingers still lift the pen immediately.
         if hand is not None and pen and pen.kind[0] is not None and kind is None:
             scale = max(1.0, np.linalg.norm(hand[0] - hand[9]))
             if np.linalg.norm(hand[8, :2] - hand[4, :2]) < c["pinch_off"] * scale:
@@ -172,7 +172,7 @@ class Drawing(Intent):
         pen.point = pen.point + self.cfg["tracking"]["smoothing"] * (raw - pen.point)
         xy = tuple(map(int, pen.point))
         if kind[0] is None:
-            # Mémoriser le diamètre par point pour annuler le passage en une fois.
+            # Store each point’s diameter so one undo restores the entire eraser pass.
             xy = (*xy, kind[1])
         pts = pen.points
         if not pts or pts[-1] != xy:
@@ -196,7 +196,7 @@ class Drawing(Intent):
                 for i, point in enumerate(pts):
                     self.segment(kind, pts[max(0, i - 1)], point)
         base = np.full_like(image, 255) if export or self.white else image
-        # La couleur du trait tient déjà compte de la transparence des bords.
+        # The stroke color already includes the opacity of antialiased edges.
         result = cv2.add(
             cv2.multiply(
                 base, cv2.cvtColor(255 - self.mask, cv2.COLOR_GRAY2BGR), scale=1 / 255
@@ -238,5 +238,5 @@ class Drawing(Intent):
             folder.mkdir(exist_ok=True)
             path = folder / datetime.now().strftime("drawing_%Y%m%d_%H%M%S_%f.png")
             if not cv2.imwrite(str(path), self.render(np.zeros(shape, np.uint8), True)):
-                raise OSError("Échec export PNG")
+                raise OSError("PNG export failed")
             return path.name

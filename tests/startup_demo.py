@@ -1,4 +1,4 @@
-"""Teste le démarrage de Tk et MediaPipe avec une caméra simulée."""
+"""Start Tk and MediaPipe with a simulated camera."""
 
 import time
 import tkinter as tk

@@ -1,4 +1,4 @@
-"""Associe les identifiants de la configuration aux classes qui implémentent les modes."""
+"""Map configuration names to the classes that implement each mode."""
 
 from .cube import Cube
 from .drawing import Drawing

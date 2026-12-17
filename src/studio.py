@@ -1,4 +1,4 @@
-"""Affiche la caméra, le guide des gestes et les indicateurs du mode actif dans Tk."""
+"""Display the camera feed, gesture guide and active mode indicators in Tk."""
 
 import tkinter as tk
 
@@ -31,13 +31,11 @@ class Studio:
         root.minsize(min(800, sw), min(540, sh))
         self.canvas = tk.Canvas(root, bg=BG, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
-        self.canvas.create_text(
-            w / 2, h / 2, text="Initialisation de la caméra…", fill=MINT
-        )
+        self.canvas.create_text(w / 2, h / 2, text="Starting camera…", fill=MINT)
         self.photo = None
         self.retry = tk.Button(
             root,
-            text="Relancer l’écoute",
+            text="Restart recognition",
             command=lambda: (
                 dispatch(self.ctrl.cfg["keys"]["retry"]) if dispatch else None
             ),
@@ -56,7 +54,7 @@ class Studio:
         unit = min(1.35, h / 690, side / 350)
 
         if isinstance(intent, Shazam):
-            self.retry.configure(text=f"Relancer l’écoute  ({keys['retry'].upper()})")
+            self.retry.configure(text=f"Restart recognition  ({keys['retry'].upper()})")
             self.retry.place(x=split + 18, y=290 * unit, width=side - 36, height=36)
         else:
             self.retry.place_forget()
@@ -98,13 +96,13 @@ class Studio:
             label(mid - 130, bottom - 41, intent.detail, 16, INK, True)
             bar(mid - 130, bottom - 22, 260, intent.target / 100)
             bar(mid - 130, bottom - 13, 260, (intent.actual or 0) / 100, GOLD)
-        label(20, h - 62, "Gauche · mode     /     Droite · action", 14, MUTED)
+        label(20, h - 62, "Left · mode     /     Right · action", 14, MUTED)
         label(
             20,
             h - 28,
             ctrl.feedback,
             14,
-            GOLD if ctrl.feedback.startswith("Erreur") else MINT,
+            GOLD if ctrl.feedback.startswith("Error") else MINT,
             width=split - 36,
         )
         x = split + 20
@@ -113,9 +111,11 @@ class Studio:
             label(x, y * unit, s, *args, **kw)
 
         row(36, modes[ctrl.mode]["title"], 27, INK, True)
-        status = "MAC ACTIF" if ctrl.armed else "BLOQUÉ" if intent.system else "LOCAL"
-        row(74, f"{status}    G {f.left_pose}    D {f.pose}", 14, MUTED, True)
-        row(116, intent.detail or "Gestes du mode", 17, MINT, True)
+        status = (
+            "MAC ENABLED" if ctrl.armed else "BLOCKED" if intent.system else "LOCAL"
+        )
+        row(74, f"{status}    L {f.left_pose}    R {f.pose}", 14, MUTED, True)
+        row(116, intent.detail or "Mode gestures", 17, MINT, True)
         if isinstance(intent, Drawing):
             for i, bgr in enumerate(intent.settings["colors_bgr"]):
                 left = x + i * min(40, (side - 48) / len(intent.settings["colors_bgr"]))
@@ -130,20 +130,20 @@ class Studio:
                 )
             row(
                 372,
-                f"{keys['colors']} Couleurs   {keys['increase'][0]}/{keys['decrease']} Taille",
+                f"{keys['colors']} Colors   {keys['increase'][0]}/{keys['decrease']} Size",
                 14,
                 MUTED,
             )
             row(
                 400,
-                f"{keys['undo']} Annuler   {keys['clear']} Effacer   {keys['background']} Fond   {keys['save']} PNG",
+                f"{keys['undo']} Undo   {keys['clear']} Clear   {keys['background']} Background   {keys['save']} PNG",
                 14,
                 MUTED,
             )
         if isinstance(intent, Mouse):
             bar(x, 151 * unit, side - 42, abs(intent.swipe_fraction), GOLD)
-            row(363, "Paume → bureau gauche", 14, MUTED)
-            row(389, "Paume ← bureau droit", 14, MUTED)
+            row(363, "Swipe right → left desktop", 14, MUTED)
+            row(389, "Swipe left ← right desktop", 14, MUTED)
         if isinstance(intent, Volume):
             bar(x, 146 * unit, side - 42, (intent.target or 0) / 100)
             bar(x, 160 * unit, side - 42, (intent.actual or 0) / 100, GOLD)
@@ -157,7 +157,7 @@ class Studio:
                 MINT if name in f.active else INK,
                 width=side - 38,
             )
-        row(440, f"MAIN GAUCHE SEULE   ·   {nav['select_hold']} s", 14, GOLD, True)
+        row(440, f"LEFT HAND ONLY   ·   {nav['select_hold']} s", 14, GOLD, True)
         for i, (key, rule) in enumerate(modes.items()):
             color = GOLD if ctrl.candidate == key else MINT if key == ctrl.mode else INK
             row(
@@ -169,7 +169,7 @@ class Studio:
         bar(x, 624 * unit, side - 42, ctrl.progress)
         row(
             655,
-            f"{keys['test']} Test    {keys['reload']} Recharger    {keys['quit']} Quitter",
+            f"{keys['test']} Test    {keys['reload']} Reload    {keys['quit']} Quit",
             13,
             MUTED,
         )

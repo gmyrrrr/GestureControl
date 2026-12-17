@@ -1,4 +1,4 @@
-"""Vérifie que les textes des six modes tiennent dans la fenêtre à deux tailles."""
+"""Check that all six modes fit the window at two different sizes."""
 
 import tkinter as tk
 from unittest.mock import Mock
@@ -11,7 +11,7 @@ from src.studio import Studio
 
 root = tk.Tk()
 ctrl = Controller(load(), Mock())
-ctrl.mac.open_codex.return_value = "Codex ouvert"
+ctrl.mac.open_codex.return_value = "Codex opened"
 send = Mock()
 view = Studio(root, ctrl, send)
 image = np.zeros((540, 960, 3), np.uint8)

@@ -1,4 +1,4 @@
-"""Charge et valide les gestes, les modes et les seuils depuis config/gestures.json."""
+"""Load and validate gestures, modes and thresholds from config/gestures.json."""
 
 import json
 
@@ -43,28 +43,28 @@ def load(path=CONFIG):
         and m["scroll_delay"] >= 0
         and 0 < d["pinch_on"] < d["pinch_off"]
     ):
-        raise ValueError("Seuils de suivi, souris ou volume invalides")
+        raise ValueError("Invalid tracking, mouse or volume thresholds")
     if any(
         len(color) != 3
         or any(type(ch) is not int or not 0 <= ch <= 255 for ch in color)
         for color in d["colors_bgr"]
     ):
-        raise ValueError("Couleur BGR invalide")
+        raise ValueError("Invalid BGR color")
     if any(type(d[k]) is not int for k in ("width", "max_width", "eraser_width")):
-        raise ValueError("Les largeurs doivent être entières")
+        raise ValueError("Widths must be integers")
     if (
         not d["colors_bgr"]
         or not 1 <= d["width"] <= d["max_width"]
         or d["eraser_width"] < 1
     ):
-        raise ValueError("Palette ou largeur invalide")
+        raise ValueError("Invalid palette or width")
     modes = cfg["modes"]
     if (
         len(modes) != len(INTENTS)
         or {r["intent"] for r in modes.values()} != INTENTS.keys()
         or cfg["start"] not in modes
     ):
-        raise ValueError("Modes invalides")
+        raise ValueError("Invalid modes")
     for rule in [*cfg["bindings"].values(), *cfg["modes"].values()]:
         pose = rule.get("pose", "****")
         if (
@@ -73,12 +73,12 @@ def load(path=CONFIG):
             or rule.get("mode", cfg["start"]) not in modes
             or rule.get("hold", 1) <= 0
         ):
-            raise ValueError(f"Geste invalide {rule}")
+            raise ValueError(f"Invalid gesture {rule}")
     if any(
         type(cfg["shazam"][k]) is not int or cfg["shazam"][k] < 1
         for k in ("sample_seconds", "retry_seconds")
     ):
-        raise ValueError("Durées Shazam invalides")
+        raise ValueError("Invalid Shazam timing settings")
     if n["select_hold"] <= 0:
-        raise ValueError("Durée invalide")
+        raise ValueError("Invalid duration")
     return cfg

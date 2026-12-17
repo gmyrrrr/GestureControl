@@ -1,4 +1,4 @@
-"""Stabilise les identités par la position des paumes, sans inventer de main absente."""
+"""Use recent palm positions to stabilize hand labels without guessing missing positions."""
 
 from itertools import permutations
 

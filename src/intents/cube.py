@@ -1,4 +1,4 @@
-"""Convertit la position des deux mains en translation, rotation et zoom de la forme 3D."""
+"""Use both hands to move, rotate and scale a 3D shape."""
 
 import math
 
@@ -21,12 +21,12 @@ OCTAHEDRON = np.vstack((np.eye(3), -np.eye(3))) * 1.4
 SHAPES = [
     ("Cube", CUBE, EDGES),
     (
-        "Pyramide",
+        "Pyramid",
         PYRAMID,
         [(i, (i + 1) % 4) for i in range(4)] + [(i, 4) for i in range(4)],
     ),
     (
-        "Octaèdre",
+        "Octahedron",
         OCTAHEDRON,
         [(i, j) for i in range(6) for j in range(i + 1, 6) if j - i != 3],
     ),

@@ -1,4 +1,4 @@
-"""Lance Karaoke dans son environnement Python avec les délais de Gesture Studio."""
+"""Run Karaoke in its own Python environment with the timing settings from Gesture Studio."""
 
 import importlib.util
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def launch(script, seconds, wait):
-    # Le script externe garde son propre dossier pour ses imports et ses ressources.
+    # Keep the external script’s own directory available for imports and resources.
     sys.path.insert(0, str(Path(script).parent))
     spec = importlib.util.spec_from_file_location("gesture_karaoke", script)
     module = importlib.util.module_from_spec(spec)

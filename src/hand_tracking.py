@@ -1,4 +1,4 @@
-"""Détecte les mains avec MediaPipe, mesure le pincement et identifie les doigts levés."""
+"""Detect hands with MediaPipe, measure pinches and identify extended fingers."""
 
 import time
 import urllib.request
@@ -95,7 +95,7 @@ class Tracker:
             data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB),
         )
         result = self.detector.detect_for_video(image, self.ts)
-        # L’image est déjà en miroir. On conserve les étiquettes de MediaPipe ici.
+        # The input is already mirrored. Keep the MediaPipe labels here.
         pairs = sorted(
             zip(result.handedness, result.hand_landmarks),
             key=lambda pair: pair[0][0].score,

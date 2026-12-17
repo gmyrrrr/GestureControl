@@ -1,4 +1,4 @@
-"""Sélectionne le mode avec la main gauche et transmet les gestes au mode actif. Les durées sont en secondes."""
+"""Select modes with the left hand and dispatch gestures to the active mode. Times are in seconds."""
 
 from dataclasses import dataclass, field
 from enum import Enum, auto
@@ -12,7 +12,7 @@ from .settings import load
 
 
 class State(Enum):
-    """Action en cours, choix en attente ou choix validé jusqu’au relâchement."""
+    """Process gestures, wait for a selection or lock the choice until release."""
 
     ACTIVE = auto()
     SELECTING = auto()
@@ -21,7 +21,7 @@ class State(Enum):
 
 @dataclass
 class Frame:
-    """Observations et gestes reconnus pour une image, transmis au mode actif."""
+    """Observations and gestures passed to the active mode for one frame."""
 
     now: float
     hands: list
@@ -46,7 +46,7 @@ class Controller:
             k: INTENTS[r["intent"]](cfg, mac) for k, r in cfg["modes"].items()
         }
         self.mode = cfg["start"]
-        self.feedback = "Prêt"
+        self.feedback = "Ready"
         self.stop()
         self.armed = self.intent.system
 
@@ -98,7 +98,7 @@ class Controller:
             for intent in self.intents.values():
                 intent.cfg = cfg
             self.select(self.mode)
-            self.feedback = "Configuration rechargée"
+            self.feedback = "Settings reloaded"
         else:
             self.feedback = (
                 self.intent.key(key, self.armed, ROOT, shape) or self.feedback
@@ -161,7 +161,7 @@ class Controller:
 
         def ratio(p):
             if drawing:
-                # Une superposition en 2D seule ne suffit pas à fermer la pince.
+                # Overlapping fingertips in 2D alone do not confirm a pinch.
                 scale = max(np.linalg.norm(p[0] - p[9]), 1e-6)
                 if np.linalg.norm(p[8] - p[0]) < thresholds["min_reach"] * scale:
                     return float("inf")

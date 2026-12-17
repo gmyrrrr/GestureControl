@@ -1,4 +1,4 @@
-"""Vérifie le démarrage, la gomme à deux mains, les cercles et le zoom libre."""
+"""Test startup, two-handed erasing, circle fitting and unrestricted zoom."""
 
 import unittest
 from unittest.mock import Mock

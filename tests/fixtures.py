@@ -1,4 +1,4 @@
-"""Construit des mains simulées avec les mêmes points de repère que MediaPipe."""
+"""Build simulated hands with the same landmark layout as MediaPipe."""
 
 import numpy as np
 

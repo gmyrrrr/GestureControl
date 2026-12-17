@@ -1,4 +1,4 @@
-"""Lit la caméra, traite chaque image et envoie la plus récente à la fenêtre sans attendre son affichage."""
+"""Process camera frames and deliver the latest result without waiting for the UI."""
 
 import logging
 import time
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 def publish(frames, item):
-    # La caméra continue même si la fenêtre est masquée ou réduite.
+    # Keep capturing even when the window is hidden or minimized.
     try:
         frames.get_nowait()
     except Empty:
@@ -34,7 +34,7 @@ def process(ctrl, image, hands, now, keys):
         skeleton(output, hand)
         if image is not output:
             skeleton(image, hand)
-    # La fenêtre reçoit le mode et les indicateurs correspondant à cette image.
+    # Send the mode and indicators that belong to this frame.
     snapshot = copy(ctrl)
     snapshot.intents = {ctrl.mode: copy(ctrl.intent)}
     return output, frame, snapshot
@@ -50,7 +50,7 @@ def capture(ctrl, frames, keys, done):
             cap = cv2.VideoCapture(camera["index"])
             if not cap.isOpened():
                 raise RuntimeError(
-                    "Caméra inaccessible · vérifier les autorisations macOS"
+                    "Camera unavailable · check macOS camera permissions"
                 )
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, camera["width"])
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, camera["height"])
@@ -64,7 +64,7 @@ def capture(ctrl, frames, keys, done):
                 if not ok or image is None:
                     failures += 1
                     if failures >= camera["read_failures"]:
-                        raise RuntimeError("Caméra interrompue")
+                        raise RuntimeError("Camera feed interrupted")
                     done.wait(0.04)
                     continue
                 failures = 0
@@ -79,16 +79,16 @@ def capture(ctrl, frames, keys, done):
                         output, frame, state = process(ctrl, image, hands, now, keys)
                         publish(frames, (output, frame, state, fps))
                     except Exception as error:
-                        logger.exception("Commande")
+                        logger.exception("Command")
                         ctrl.stop()
-                        ctrl.feedback = "Erreur · " + str(error)[:95]
+                        ctrl.feedback = "Error · " + str(error)[:95]
                         publish(frames, error)
         except Exception as error:
             logger.exception("Capture")
             enabled = ctrl.armed
             ctrl.stop()
             ctrl.armed = enabled
-            ctrl.feedback = "Suivi réinitialisé"
+            ctrl.feedback = "Tracking reset"
             publish(frames, error)
         finally:
             if cap is not None:

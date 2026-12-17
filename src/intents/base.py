@@ -1,4 +1,4 @@
-"""Fournit aux modes les temporisations, les gestes maintenus et les balayages."""
+"""Share hold timers, cooldowns and swipe detection across modes."""
 
 import numpy as np
 
@@ -50,7 +50,7 @@ class Intent:
             if self.path and f.now - self.path[-1][0] > t["swipe_gap"]:
                 self.path.clear()
             return
-        # La fenêtre glissante permet de commencer le balayage après une pause.
+        # A rolling window lets a swipe start after a pause.
         x, y = f.hand[[0, 5, 9, 13, 17], :2].mean(axis=0) / f.width
         window = rule.get("seconds", t["swipe_seconds"])
         self.path = [p for p in self.path if f.now - p[0] <= window]
@@ -68,7 +68,7 @@ class Intent:
             self.path.clear()
             if self.ready(name, f.now, self.cfg["mouse"]["swipe_cooldown"]):
                 if self.system and not f.armed:
-                    return "Balayage détecté · vérifier Accessibilité"
+                    return "Swipe detected · check Accessibility permissions"
                 return send(-dx if rule.get("invert") else dx)
 
     def render(self, image):

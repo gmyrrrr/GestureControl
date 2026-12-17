@@ -1,4 +1,4 @@
-"""Scénarios de suivi instable, changements de forme et relance de Shazam."""
+"""Test tracking interruptions, shape changes and Shazam restarts."""
 
 import unittest
 from unittest.mock import Mock, patch
@@ -73,7 +73,7 @@ class ContinuityTests(unittest.TestCase):
         for t in (0, 0.7):
             self.ctrl.step({"Right": hand("0000")}, self.shape, t)
         self.assertEqual(self.ctrl.mode, "5")
-        for index, name in enumerate(("Pyramide", "Octaèdre", "Cube")):
+        for index, name in enumerate(("Pyramid", "Octahedron", "Cube")):
             for t, closed in (
                 (0, False),
                 (0.1, True),

@@ -111,23 +111,23 @@
     "volume": {
       "mode": "3",
       "pose": "*000",
-      "description": "Écarter pouce et index"
+      "description": "Spread thumb and index finger"
     },
     "pointer": {
       "mode": "1",
       "pose": "1000",
-      "description": "Index · suivre, dépasser pour accélérer"
+      "description": "Point · move past the ring to speed up"
     },
     "scroll": {
       "mode": "1",
       "pose": "1100",
-      "description": "Deux doigts ↕ · vitesse progressive",
+      "description": "Two fingers ↕ · variable speed",
       "pinch": false
     },
     "desktop": {
       "mode": "1",
       "pose": "111*",
-      "description": "Paume → bureau gauche, ← droit",
+      "description": "Swipe palm to switch desktops",
       "distance": 0.095,
       "seconds": 0.65,
       "invert": true
@@ -136,42 +136,42 @@
       "mode": "4",
       "pose": "1001",
       "hold": 0.55,
-      "description": "Index + auriculaire · ouvrir/fermer Shazam"
+      "description": "Index + pinky · toggle Shazam"
     },
     "cube": {
       "mode": "5",
       "hands": 2,
-      "description": "Deux mains · zoom, + / − pour amplifier"
+      "description": "Two hands · zoom, + / − to scale"
     },
     "draw": {
       "mode": "2",
       "pose": "****",
       "pinch": true,
-      "description": "Pincer · tracer, relâcher · lever"
+      "description": "Pinch to draw · release to lift"
     },
     "erase": {
       "mode": "2",
       "pose": "1100",
-      "description": "Gomme · écart pouce-index gauche = taille",
+      "description": "Eraser · spread left thumb and index to resize",
       "pinch": false
     },
     "tabs": {
       "mode": "1",
       "pose": "1100",
       "pinch": false,
-      "description": "Deux doigts ↔ onglet"
+      "description": "Two fingers ↔ switch tabs"
     },
     "color": {
       "mode": "2",
       "pose": "1001",
       "hold": 0.45,
-      "description": "Index + auriculaire · couleur",
+      "description": "Index + pinky · next color",
       "pinch": false
     },
     "clear": {
       "mode": "2",
       "pose": "111*",
-      "description": "Paume droite rapide ↔ effacer tout",
+      "description": "Quick right palm swipe ↔ clear",
       "distance": 0.16,
       "seconds": 0.48,
       "pinch": false
@@ -180,19 +180,19 @@
       "mode": "0",
       "pose": "1111",
       "hold": 0.8,
-      "description": "Paume droite · chat vocal"
+      "description": "Right palm · voice chat"
     },
     "shape": {
       "mode": "5",
       "pose": "****",
       "pinch": true,
-      "description": "Double pince droite · forme suivante"
+      "description": "Double pinch on right · next shape"
     },
     "retry": {
       "mode": "4",
       "pose": "1111",
       "hold": 0.7,
-      "description": "Paume droite · relancer l’écoute"
+      "description": "Right palm · restart recognition"
     }
   },
   "start": "1",
@@ -213,34 +213,34 @@
   },
   "modes": {
     "1": {
-      "title": "Souris et bureaux",
+      "title": "Mouse and desktops",
       "pose": "1000",
       "description": "Index",
       "intent": "mouse"
     },
     "2": {
-      "title": "Dessin",
+      "title": "Drawing",
       "pose": "1100",
-      "description": "Index + majeur",
+      "description": "Index + middle",
       "intent": "drawing"
     },
     "3": {
       "title": "Volume",
       "pose": "1110",
-      "description": "3 doigts",
+      "description": "3 fingers",
       "intent": "volume"
     },
     "4": {
       "title": "Shazam",
       "pose": "1111",
-      "description": "4 doigts, pouce replié",
+      "description": "4 fingers, thumb in",
       "thumb": false,
       "intent": "shazam"
     },
     "5": {
-      "title": "Cube 3D",
+      "title": "3D Cube",
       "pose": "1111",
-      "description": "5 doigts ou poing",
+      "description": "5 fingers or fist",
       "thumb": true,
       "intent": "cube",
       "alternate": "0000"
@@ -248,7 +248,7 @@
     "0": {
       "title": "Codex",
       "pose": "1001",
-      "description": "Index + auriculaire",
+      "description": "Index + pinky",
       "intent": "voice"
     }
   },

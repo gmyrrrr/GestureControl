@@ -1,4 +1,4 @@
-"""Retour caméra macOS hors du bureau de Gesture Studio, sans prise de focus."""
+"""Show a camera preview on other macOS desktops without taking focus."""
 
 import AppKit as A
 import cv2
@@ -98,12 +98,12 @@ class SpacePreview:
         )
         if "desktop" in frame.active:
             fraction = ctrl.intent.swipe_fraction
-            action = f"Balayage {abs(fraction):.0%} · {action}"
+            action = f"Swipe {abs(fraction):.0%} · {action}"
         lines = [
             f"{selected}   {modes[selected]['title']}   "
             + (f"{ctrl.progress:.0%}" if ctrl.candidate else ""),
-            f"Gauche  {frame.left_pose}      Droite  {frame.pose}",
-            action or ctrl.intent.detail or "Gauche seule pour changer de mode",
+            f"Left   {frame.left_pose}      Right   {frame.pose}",
+            action or ctrl.intent.detail or "Use your left hand alone to switch modes",
             ctrl.feedback,
         ]
         for label, line in zip(self.labels, lines):
@@ -133,7 +133,7 @@ class SpacePreview:
             self.notice_until = frame.now + 3
         if frame.now < self.notice_until and ctrl.armed:
             ctrl.feedback = (
-                "Bureau inchangé · vérifier Ctrl + flèches dans Mission Control"
+                "Desktop unchanged · check Ctrl + arrow keys in Mission Control"
             )
         if away and self.cfg["preview"]:
             self.show(image, frame, ctrl)

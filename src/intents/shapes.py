@@ -1,4 +1,4 @@
-"""Ajuste une droite ou un cercle aux points du trait si la forme est assez proche."""
+"""Fit a straight line or circle when a stroke closely matches either shape."""
 
 import numpy as np
 
@@ -15,7 +15,7 @@ def snap(points, cfg):
             return [points[0], points[-1]]
     if len(points) < 10 or np.ptp(p, axis=0).min() < cfg["min_shape"]:
         return
-    # On estime le centre par moindres carrés avec x²+y² = 2cx*x+2cy*y+k.
+    # Fit the center by least squares using x²+y² = 2cx*x+2cy*y+k.
     matrix = np.column_stack((2 * p, np.ones(len(p))))
     center = np.linalg.lstsq(matrix, (p * p).sum(axis=1), rcond=None)[0][:2]
     radii = np.linalg.norm(p - center, axis=1)

@@ -1,4 +1,4 @@
-"""Vérifie le suivi sans affichage et la reprise après perte de la caméra."""
+"""Test background tracking and recovery after a camera interruption."""
 
 import unittest
 from queue import Queue

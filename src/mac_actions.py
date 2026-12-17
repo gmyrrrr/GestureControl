@@ -1,4 +1,4 @@
-"""Exécute les commandes macOS et pilote les applications externes Shazam et Codex."""
+"""Send macOS commands and control the external Shazam and Codex apps."""
 
 import os
 import shutil
@@ -23,7 +23,7 @@ class Mac:
 
         if not CGPreflightPostEventAccess():
             raise PermissionError(
-                "Autoriser le lanceur Python dans Réglages > Confidentialité et sécurité > Accessibilité"
+                "Allow the Python launcher in System Settings > Privacy & Security > Accessibility"
             )
         return self.gui
 
@@ -58,16 +58,16 @@ class Mac:
 
     def tabs(self, dx, cfg):
         self.ready().hotkey(*cfg["tab_right" if dx > 0 else "tab_left"])
-        return "Raccourci envoyé · onglet " + ("suivant" if dx > 0 else "précédent")
+        return "Tab shortcut sent · " + ("next" if dx > 0 else "previous")
 
     def move(self, xy):
-        # Juste après moveTo, macOS peut encore renvoyer la position précédente.
+        # macOS can still report the previous position immediately after moveTo.
         self.ready().moveTo(*xy)
-        return "Déplacement envoyé"
+        return "Pointer movement sent"
 
     def click_at(self, xy):
         self.ready().click(*xy)
-        return "Clic envoyé"
+        return "Click sent"
 
     def scroll(self, d):
         self.ready().scroll(d)
@@ -77,7 +77,7 @@ class Mac:
         import Quartz as Q
 
         self.ready().failSafeCheck()
-        # Les touches fléchées macOS portent explicitement le modificateur Ctrl.
+        # Set the Control modifier explicitly on macOS arrow key events.
         code = 124 if d > 0 else 123
         for down in (True, False):
             event = Q.CGEventCreateKeyboardEvent(None, code, down)
@@ -91,8 +91,8 @@ class Mac:
         return (
             "Ctrl + "
             + ("→" if d > 0 else "←")
-            + " envoyé · bureau "
-            + ("droit" if d > 0 else "gauche")
+            + " sent · desktop to the "
+            + ("right" if d > 0 else "left")
         )
 
     def open_codex(self, root):
@@ -101,7 +101,7 @@ class Mac:
             or "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
         )
         subprocess.run([cli, "app", str(root)], check=True, timeout=10)
-        return "Codex · montrer la paume droite pour parler"
+        return "Codex · show your right palm to speak"
 
     def voice(self, cfg):
         from AppKit import NSWorkspace
@@ -109,24 +109,24 @@ class Mac:
         gui = self.ready()
         active = NSWorkspace.sharedWorkspace().frontmostApplication()
         if not active or active.bundleIdentifier() != cfg["bundle"]:
-            return "Mettre Codex au premier plan puis refaire le geste"
+            return "Bring Codex to the front and repeat the gesture"
         gui.hotkey(*cfg["shortcut"])
-        return "Raccourci vocal envoyé à Codex"
+        return "Voice shortcut sent to Codex"
 
     def restart_shazam(self, cfg):
-        # Seul le processus lancé par cette application peut être relancé.
+        # Only restart the process that this app launched.
         if self.proc is None or self.proc.poll() is not None:
             return self.shazam(cfg)
         if self.restart_cfg is None:
             self.proc.terminate()
             self.restart_cfg = cfg.copy()
-        return "Relance de l’écoute…"
+        return "Restarting recognition…"
 
     def shazam(self, cfg):
         self.restart_cfg = None
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
-            return "Arrêt de Shazam demandé"
+            return "Requested Shazam shutdown"
         folder = Path(cfg["folder"]).expanduser()
         exe = Path(cfg["python"]).expanduser()
         script = Path(cfg["script"]).expanduser()
@@ -158,7 +158,7 @@ class Mac:
                 stdin=subprocess.DEVNULL,
                 start_new_session=True,
             )
-        return "Shazam lancé · écoute en cours de démarrage"
+        return "Shazam launched · starting recognition"
 
     def poll(self):
         if self.proc and self.proc.poll() is not None:
@@ -166,7 +166,7 @@ class Mac:
             self.proc = None
             if self.restart_cfg is not None:
                 return self.shazam(self.restart_cfg)
-            return f"Shazam arrêté ({code}) · voir gesture_karaoke.log"
+            return f"Shazam stopped ({code}) · see gesture_karaoke.log"
 
     def test_mouse(self):
         g = self.ready()

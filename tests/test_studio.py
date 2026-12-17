@@ -1,4 +1,4 @@
-"""Vérifie les gestes, les transitions et les actions avec un Mac simulé."""
+"""Test gestures, mode transitions and commands with a simulated Mac."""
 
 import unittest
 from pathlib import Path

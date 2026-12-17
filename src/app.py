@@ -1,4 +1,4 @@
-"""Crée la fenêtre, transmet les touches et gère le démarrage et l’arrêt du suivi."""
+"""Create the window, forward key events and manage the tracking thread."""
 
 import logging
 import tkinter as tk
@@ -59,7 +59,7 @@ def main():
     root.bind("<KeyPress>", key)
     info = NSProcessInfo.processInfo()
     activity = info.beginActivityWithOptions_reason_(
-        NSActivityUserInitiatedAllowingIdleSystemSleep, "Suivi gestuel de la caméra"
+        NSActivityUserInitiatedAllowingIdleSystemSleep, "Camera gesture tracking"
     )
     try:
         root.after_idle(preview.locate)

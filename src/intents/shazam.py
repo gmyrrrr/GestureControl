@@ -1,4 +1,4 @@
-"""Déclenche le démarrage ou l’arrêt de Shazam après maintien du geste."""
+"""Start, stop or restart Shazam when the user holds a gesture."""
 
 from .base import Intent
 

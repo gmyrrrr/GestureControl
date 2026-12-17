@@ -1,4 +1,4 @@
-"""Ouvre le projet dans Codex et déclenche son raccourci vocal."""
+"""Open the project in Codex and trigger the voice chat shortcut."""
 
 from ..paths import ROOT
 from .base import Intent

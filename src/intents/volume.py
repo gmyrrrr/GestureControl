@@ -1,4 +1,4 @@
-"""Convertit la distance pouce-index en volume et affiche la valeur relue sur le Mac."""
+"""Map the thumb-to-index distance to a target volume and display the macOS reading."""
 
 from ..hand_tracking import clamp
 from .base import Intent
@@ -17,7 +17,7 @@ class Volume(Intent):
     def detail(self):
         actual = "—" if self.actual is None else f"{self.actual} %"
         target = "—" if self.target is None else f"{self.target:.0f} %"
-        return f"Cible  {target}     ·     Mac  {actual}"
+        return f"Target   {target}     ·     Mac  {actual}"
 
     def update(self, f):
         if "volume" not in f.active:
@@ -33,7 +33,7 @@ class Volume(Intent):
         if f.armed and changed and self.ready("volume", f.now, v["interval"]):
             self.actual = self.mac.volume(round(self.target))
             self.last = self.target
-            return f"Volume confirmé par macOS · {self.actual} %"
+            return f"Volume confirmed by macOS · {self.actual} %"
 
     def key(self, key, armed, root, shape):
         if key == self.cfg["keys"]["test"]:

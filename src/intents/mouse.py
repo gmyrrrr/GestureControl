@@ -1,4 +1,4 @@
-"""Pilote le curseur et distingue les gestes de clic, de défilement, d’onglet et de bureau."""
+"""Move the pointer and handle clicks, scrolling, tab switches and desktop changes."""
 
 import cv2
 import numpy as np
@@ -18,11 +18,11 @@ class Mouse(Intent):
         self.pressed = False
         self.center = None
         self.boost = False
-        self.detail = "Lever l’index pour centrer"
+        self.detail = "Raise your index finger to center"
         self.interrupted = False
 
     def pause(self, now):
-        # Ne jamais déplacer le curseur à partir d’une position extrapolée.
+        # Never move the pointer based on an extrapolated position.
         if not self.interrupted:
             self.lost_since = now
         self.interrupted = True
@@ -31,7 +31,7 @@ class Mouse(Intent):
             self.path.clear()
         self.fingers.clear()
         self.axis = None
-        self.detail = "Suivi en pause"
+        self.detail = "Tracking paused"
 
     def two_fingers(self, f):
         c, t = self.cfg["mouse"], self.cfg["tracking"]
@@ -47,7 +47,7 @@ class Mouse(Intent):
         dx, dy = point - self.fingers[0][1]
         if self.axis == "tabs":
             return
-        # On laisse le temps de changer d’onglet avant de déclencher le défilement.
+        # Allow time for a horizontal tab swipe before starting to scroll.
         if (
             self.axis is None
             and "tabs" in f.active
@@ -64,7 +64,7 @@ class Mouse(Intent):
             return
         if "scroll" in f.active and f.now - self.two_since >= c["scroll_delay"]:
             self.axis = "scroll"
-            self.detail = "Défilement ↓" if offset < 0 else "Défilement ↑"
+            self.detail = "Scrolling ↓" if offset < 0 else "Scrolling ↑"
             depth = min(
                 1.0, (abs(offset) - c["scroll_deadzone"]) / (0.5 - c["scroll_deadzone"])
             )
@@ -78,7 +78,7 @@ class Mouse(Intent):
 
     def follow(self, f, gui, dt):
         c = self.cfg["mouse"]
-        # La paume stabilise les petites rotations sans supprimer le contrôle de l’index.
+        # Blend palm motion with the fingertip to damp small rotations.
         palm = f.hand[[0, 5, 9, 13, 17], :2].mean(axis=0)
         tip = f.hand[8, :2].copy()
         if self.center is None:
@@ -107,10 +107,8 @@ class Mouse(Intent):
             1.0,
         )
         self.boost = strength > 0
-        self.detail = (
-            "Accélération" if self.boost else "Suivi · pouce écarté pour cliquer"
-        )
-        # Au déplacement du doigt, on ajoute une vitesse proportionnelle au dépassement du cercle.
+        self.detail = "Accelerating" if self.boost else "Move thumb outward to click"
+        # Beyond the ring, add velocity in proportion to the overshoot.
         delta = tip - self.previous
         size = np.asarray(gui.size())
         motion = np.zeros(2)
@@ -151,7 +149,7 @@ class Mouse(Intent):
             self.last = self.thumb = self.center = None
             self.boost = False
             self.pressed = False
-            self.detail = "Curseur arrêté"
+            self.detail = "Pointer stopped"
             if two:
                 self.path.clear()
                 return self.two_fingers(f)
@@ -176,7 +174,7 @@ class Mouse(Intent):
         if delta >= c["thumb_click"] and not self.pressed:
             self.pressed = True
             if self.ready("click", f.now, c["click_interval"]):
-                self.detail = "Clic · ramener le pouce"
+                self.detail = "Clicked · bring thumb back"
                 return self.mac.click_at(tuple(gui.position()))
         if self.pressed:
             return

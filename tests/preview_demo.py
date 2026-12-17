@@ -1,4 +1,4 @@
-"""Teste le panneau natif hors bureau avec une image simulée, sans changer d’espace."""
+"""Test the macOS preview with a simulated desktop switch and camera image."""
 
 import tkinter as tk
 from unittest.mock import Mock
@@ -38,7 +38,7 @@ def run():
         assert preview.panel.isVisible()
         assert preview.panel.ignoresMouseEvents()
         assert preview.video.image() is not None
-        assert "Souris" in preview.labels[0].stringValue()
+        assert "Mouse" in preview.labels[0].stringValue()
         preview.home.isOnActiveSpace.return_value = True
         preview.update(image, frame, ctrl)
         root.update()

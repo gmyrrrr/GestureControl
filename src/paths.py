@@ -1,4 +1,4 @@
-"""Chemins du projet, indépendants du dossier depuis lequel on lance Python."""
+"""Resolve project paths independently of the working directory."""
 
 from pathlib import Path
 
