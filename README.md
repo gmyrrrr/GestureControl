@@ -27,7 +27,7 @@ Le premier démarrage télécharge le modèle MediaPipe. Autorise la caméra dan
 Pour comprendre un clic, suis le parcours de la main droite.
 
 1. [gesture_control.py](gesture_control.py) appelle [main()](src/app.py), qui crée la fenêtre et lance le suivi en arrière-plan.
-2. [capture.py](src/capture.py) lit une image. [hand_tracking.py](src/hand_tracking.py) repère les mains et fournit les fonctions de reconnaissance des doigts.
+2. [capture.py](src/capture.py) lit une image. [hand_tracking.py](src/hand_tracking.py) repère les doigts. [continuity.py](src/continuity.py) suit les paumes entre deux images pour limiter les inversions gauche-droite.
 3. [controller.py](src/controller.py) attribue les rôles gauche et droite, identifie les gestes et transmet une observation `Frame` au mode actif.
 4. [mouse.py](src/intents/mouse.py) mesure l’écartement du pouce. Si le seuil est franchi, [mac_actions.py](src/mac_actions.py) envoie le clic au Mac.
 5. [studio.py](src/studio.py) affiche la dernière image et les indications. Le suivi peut continuer pendant que la fenêtre est masquée.
@@ -46,9 +46,11 @@ Chaque mode est une classe dans [src/intents/](src/intents/). Sa méthode `updat
 | [drawing.py](src/intents/drawing.py) | Pinceaux, gomme, couleurs, historique et export PNG. |
 | [shapes.py](src/intents/shapes.py) | Reconnaissance et correction des droites et des cercles. |
 | [volume.py](src/intents/volume.py) | Conversion du pincement en volume et retour de macOS. |
-| [shazam.py](src/intents/shazam.py) | Geste qui lance ou arrête le script de karaoké externe. |
-| [cube.py](src/intents/cube.py) | Position, rotation, taille et projection du cube. |
+| [shazam.py](src/intents/shazam.py) | Lancement, arrêt et relance du script de karaoké externe. |
+| [cube.py](src/intents/cube.py) | Double pince, position, rotation, taille et projection des trois formes. |
 | [voice.py](src/intents/voice.py) | Ouverture du projet dans Codex et demande de chat vocal. |
+
+Le [lanceur de karaoké](src/karaoke_launcher.py) charge le fichier externe `karaoke.py` dans son environnement Python. Les délais de capture et de nouvelle tentative ne changent que dans ce processus. Les chemins du projet voisin se règlent dans la section `shazam`.
 
 ## Réglages et fichiers locaux
 
@@ -61,12 +63,27 @@ Chaque mode est une classe dans [src/intents/](src/intents/). Sa méthode `updat
 
 [paths.py](src/paths.py) situe les dossiers à partir de la racine du projet. Le modèle dans `models/`, les erreurs dans `logs/gesture_feedback.log` et les exports dans `drawings/` restent sur le Mac grâce à [.gitignore](.gitignore). [requirements.txt](requirements.txt) liste les dépendances Python. [src/__init__.py](src/__init__.py) et [tests/__init__.py](tests/__init__.py) identifient les deux paquets Python.
 
+### Ajuster les gestes
+
+| Paramètre | Valeur initiale | Effet |
+|---|---|---|
+| `tracking.grace` | 0,20 s | Durée de conservation des repères après une perte brève. |
+| `navigation.thumb_spread` | 0,63 | Seuil entre quatre et cinq doigts, en longueurs de paume. |
+| `mouse.radius` | 0,28 | Rayon de suivi direct en proportion du petit côté du cadre. |
+| `mouse.palm_weight` | 0,38 | Part du mouvement de la paume dans le déplacement du pointeur. |
+| `mouse.boost_range` | 0,18 | Distance au-delà du rayon pour atteindre la vitesse maximale supplémentaire. |
+| `mouse.scroll_slow` et `mouse.scroll_interval` | 0,38 et 0,095 s | Délais entre crans près du centre et au bord. Augmenter pour ralentir. |
+| `drawing.pinch_on` et `drawing.pinch_off` | 0,235 et 0,36 | Seuils de fermeture et d’ouverture en longueurs de paume. |
+| `drawing.depth_limit` | 0,32 | Écart maximal en profondeur entre pouce et index. |
+| `drawing.confirm_frames` | 2 | Nombre d’images nécessaires pour débuter un trait. |
+| `cube.double_seconds` | 0,72 s | Intervalle maximal entre les deux pinces. |
+
 ## Vérifier les changements
 
 Les tests utilisent les mains simulées de [fixtures.py](tests/fixtures.py). Aucun ne demande l’accès à la webcam physique.
 
 | Commande | Ce qu’elle vérifie |
 |---|---|
-| `.venv/bin/python -m unittest discover -v` | [Modes et gestes](tests/test_studio.py), [suivi en arrière-plan et reprise caméra](tests/test_background.py). |
+| `.venv/bin/python -m unittest discover -v` | [Modes et gestes](tests/test_studio.py), [suivi et relance](tests/test_continuity.py), [suivi en arrière-plan et reprise caméra](tests/test_background.py). |
 | `.venv/bin/python -m tests.window_demo` | [Affichage des six modes](tests/window_demo.py) dans deux tailles de fenêtre. |
 | `.venv/bin/python -m tests.startup_demo` | [Démarrage complet](tests/startup_demo.py) de Tk et MediaPipe sur des images simulées. |

@@ -22,8 +22,8 @@ def main():
     )
     ctrl = Controller(load(), Mac())
     root = tk.Tk()
-    view = Studio(root, ctrl)
     frames, keys, done = Queue(1), Queue(), Event()
+    view = Studio(root, ctrl, keys.put)
     worker = Thread(target=capture, args=(ctrl, frames, keys, done), daemon=True)
 
     def key(event):

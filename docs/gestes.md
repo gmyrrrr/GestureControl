@@ -11,7 +11,7 @@ Sur une caméra sans inversion, choisir false puis taper R.
 2  Dessin                Index et majeur
 3  Volume                Index, majeur et annulaire
 4  Shazam                Quatre doigts, pouce replié
-5  Cube 3D               Cinq doigts, pouce écarté
+5  Cube 3D               Cinq doigts, pouce écarté, ou poing fermé
 0  Codex                 Index et auriculaire
 ```
 
@@ -19,8 +19,12 @@ La main droite pilote les actions. La retirer arrête les commandes et le
 mode reste sélectionné. Après une erreur Mac, corriger les permissions puis
 resélectionner le mode. PyAutoGUI conserve son arrêt de sécurité aux coins.
 
-## Commandes par mode
+Le suivi utilise la position récente de chaque paume pour corriger les inversions
+passagères. Une disparition de moins de 0,20 s met le mouvement en pause.
+Évite de superposer les mains. Si un doigt reste caché, remets la paume face
+à la caméra. Aucun mouvement de souris n’est extrapolé en l’absence de main.
 
+## Commandes par mode
 
 ### Volume
 
@@ -30,20 +34,49 @@ Le bandeau est intégré à l’application. T relit le volume de sortie.
 
 ### Souris et bureaux
 
-Lever l’index, pouce replié, pour centrer le cercle.
-Dans le cercle, le curseur suit les déplacements du doigt. Au-delà du bord,
-la souris continue à avancer, même doigt immobile. Plus on dépasse, plus
-elle va vite. Fermer le poing puis relever l’index pour recentrer.
-Écarter le pouce pour cliquer, puis le ramener pour reprendre le suivi.
-Deux doigts maintenus en haut font descendre la page, en bas ils la font
-monter. Revenir au milieu pour arrêter. Balayer horizontalement avec deux
-doigts pour changer d’onglet. Relâcher entre deux balayages.
-Balayer horizontalement la main ouverte pour changer de bureau (Ctrl+flèche).
+**Pointer.** Lever l’index, pouce replié. Le cercle se centre sur la position de départ.
+Le suivi combine les mouvements de l’index et de la paume pour atténuer les
+petites rotations. Dans le cercle vert, un doigt immobile arrête la souris.
+Le cercle passe à l’orange quand le curseur avance en continu. Plus le doigt
+dépasse le bord, plus le curseur va vite. Pour recentrer, fermer le poing
+droit un quart de seconde puis relever l’index.
+
+**Cliquer.** Écarter le pouce en gardant l’index levé, puis le ramener.
+Le curseur se recentre au relâchement.
+
+**Faire défiler.** Lever ensemble l’index et le majeur. La position des deux
+bouts de doigts dans l’image détermine le sens et la vitesse.
+
+| Position des doigts | Effet |
+|---|---|
+| Au-dessus de la zone centrale | Descendre dans la page |
+| Dans la bande centrale de 22 % | Arrêter le défilement |
+| Au-dessous de la zone centrale | Remonter dans la page |
+
+Maintenir les doigts près du centre pour lire lentement. Les rapprocher du
+bord pour accélérer. Le défilement commence après 0,19 s et envoie un cran
+toutes les 0,38 à 0,095 s selon la distance.
+
+**Naviguer.** Pour changer d’onglet, partir du milieu et balayer horizontalement
+avec deux doigts. Relâcher entre deux balayages. Balayer horizontalement la
+main ouverte pour changer de bureau (Ctrl+flèche).
 
 ### Shazam
 
-Index et auriculaire droits levés 0,8 s lancent le script Shazam configuré.
-Relâcher et refaire ce geste pour arrêter cette instance uniquement.
+- **Ouvrir ou arrêter** avec l’index et l’auriculaire droits levés durant
+  0,55 s, ou avec K. Relâcher avant de répéter.
+- **Relancer l’écoute** avec la paume droite ouverte durant 0,7 s, la touche J
+  ou le bouton dans Gesture Studio. Cette commande redémarre le processus
+  lancé par Gesture Studio et remet à zéro le morceau et le décalage.
+  Si le processus est arrêté, elle le lance. Une autre instance ouverte à la
+  main reste indépendante.
+- Le bouton Reset de Karaoke Live corrige seulement le décalage des paroles.
+
+Le script externe utilise le micro et les services de reconnaissance et de
+paroles. Depuis Gesture Studio, il écoute cinq secondes et attend trois
+secondes entre les essais. Le temps de réponse réseau s’ajoute à ces durées.
+Si la reconnaissance manque des morceaux, remonter `shazam.sample_seconds`
+à 8 dans la configuration, recharger avec R puis relancer l’écoute.
 
 Le suivi continue fenêtre masquée ou sur un autre bureau tant que l’application
 reste ouverte et que le Mac est éveillé. Une lecture caméra interrompue
@@ -59,11 +92,22 @@ GestureControl ne capture pas le son. Le fil de discussion dépend de Codex.
 
 ### Cube
 
-Deux index pour déplacer, écarter et incliner le cube.
+Montrer les cinq doigts de la main gauche, pouce écarté. En cas de confusion
+avec Shazam, montrer seulement le poing gauche pendant 0,65 s, ou taper 5.
+
+Déplacer, écarter et incliner les deux index pour manipuler la forme.
+Pour changer de forme, pincer le pouce et l’index droits, les séparer puis
+pincer à nouveau. Espacer les deux fermetures de 0,16 à 0,72 s. La touche N
+produit le même effet. Le cycle est **cube → pyramide → octaèdre → cube**.
 
 ### Dessin
 
-Noir sur blanc au départ. Pincer avec chaque main indépendamment.
+Noir sur blanc au départ. Avec chaque main, joindre réellement pouce et index
+devant la paume et garder le bout des doigts visible. Le tracé commence après
+deux images consécutives, en conservant le premier point. La profondeur estimée
+permet de rejeter une superposition de doigts éloignés. Pour traverser la page
+sans écrire, séparer les doigts avant de bouger. Une brève perte du suivi
+peut reprendre le même trait si le doigt réapparaît tout près.
 Maintenir la pince immobile 0,6 s au bout d’une ligne ou d’un cercle pour
 régulariser le trait, puis relâcher. Balayer horizontalement avec la paume
 droite ouverte sur 16 % du cadre en moins de 0,48 s pour tout effacer.
@@ -75,7 +119,8 @@ pendant 0,18 s pour gommer. Index et auriculaire pendant 0,45 s pour passer
 ## Clavier de secours dans la fenêtre active
 
 0 à 5 modes, T lire le volume ou tester la souris active,
-K lancer ou arrêter Shazam en mode Shazam, R recharger, Q ou Échap quitter.
+K ouvrir ou arrêter Shazam, J relancer l’écoute, N changer de forme en 3D,
+R recharger, Q ou Échap quitter.
 
 ### Dessin
 

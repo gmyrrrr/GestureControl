@@ -57,6 +57,8 @@ class Controller:
         self.intent.reset()
         self.armed = self.pinched = False
         self.left_pinch = False
+        self.last_choice = self.last_right = None
+        self.thumb_open = None
         self.candidate = None
         self.progress = 0
         self.state = State.ACTIVE
@@ -104,26 +106,49 @@ class Controller:
     def navigate(self, f):
         nav = self.cfg["navigation"]
         choice = None
-        if f.left is not None and f.hand is None and not self.left_pinch:
+        fist = f.left_pose == "0000" and np.linalg.norm(
+            f.left[8] - f.left[0]
+        ) < 1.45 * np.linalg.norm(f.left[9] - f.left[0])
+        if (
+            f.left is not None
+            and f.hand is None
+            and (not self.left_pinch or (fist and not f.left_draw))
+        ):
             p = f.left
             spread = np.linalg.norm(p[4] - p[5]) / max(
                 np.linalg.norm(p[0] - p[9]), 1e-6
             )
-            thumb = spread > nav["thumb_spread"]
+            margin = (
+                0
+                if self.thumb_open is None
+                else nav["thumb_margin"] * (-1 if self.thumb_open else 1)
+            )
+            thumb = self.thumb_open = spread > nav["thumb_spread"] + margin
+            open_hand = finger_pose(p, nav["open_cosine"]) == "1111"
+            pose = "1111" if open_hand else f.left_pose
             for mode, rule in self.cfg["modes"].items():
-                if (
-                    matches(rule, f.left_pose, False, 1)
-                    and rule.get("thumb", thumb) == thumb
+                if rule.get("alternate") == pose or (
+                    matches(rule, pose, False, 1) and rule.get("thumb", thumb) == thumb
                 ):
                     choice = mode
                     break
         if not choice:
+            if (
+                f.hand is None
+                and self.last_choice is not None
+                and f.now - self.last_choice < self.cfg["tracking"]["grace"]
+                and not self.left_pinch
+            ):
+                return False
+            self.thumb_open = None
             self.state, self.candidate, self.progress = State.ACTIVE, None, 0
         elif self.state != State.LOCKED or choice != self.candidate:
             self.state = State.SELECTING
             if self.hold(choice, f.now, nav["select_hold"]):
                 self.select(choice)
                 self.state, self.candidate, self.progress = State.LOCKED, choice, 1
+        if choice:
+            self.last_choice = f.now
         return bool(choice)
 
     def step(self, hands, shape, now):
@@ -135,7 +160,12 @@ class Controller:
 
         def ratio(p):
             if drawing:
-                # Quand les doigts se touchent, la profondeur estimée devient moins fiable.
+                # Une superposition en 2D seule ne suffit pas à fermer la pince.
+                scale = max(np.linalg.norm(p[0] - p[9]), 1e-6)
+                if np.linalg.norm(p[8] - p[0]) < thresholds["min_reach"] * scale:
+                    return float("inf")
+                if abs(p[4, 2] - p[8, 2]) > thresholds["depth_limit"] * scale:
+                    return float("inf")
                 return float(
                     np.linalg.norm(p[4, :2] - p[8, :2])
                     / max(np.linalg.norm(p[0] - p[9]), 1e-6)
@@ -160,6 +190,7 @@ class Controller:
             self.intent.reset()
             return f
         if f.hand is not None:
+            self.last_right = now
             f.pose = finger_pose(f.hand, t["finger_cosine"])
             f.ratio = ratio(f.hand)
             self.pinched = f.pinch = (
@@ -174,6 +205,10 @@ class Controller:
         else:
             self.pinched = False
             if not isinstance(self.intent, Drawing):
+                if self.last_right is not None and now - self.last_right <= t["grace"]:
+                    if isinstance(self.intent, Mouse):
+                        self.intent.pause(now)
+                    return f
                 self.intent.reset()
                 return f
         f.armed = self.armed

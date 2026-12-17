@@ -77,6 +77,7 @@ class StudioTests(unittest.TestCase):
     def test_drawing(self):
         d = self.ctrl.intent
         self.step(0, "1000", True)
+        self.step(0.03, "1000", True)
         self.assertTrue(d.render(self.image).any())
         self.step(0.1, "1000", True, 140)
         self.step(0.2, "1100")
@@ -111,6 +112,7 @@ class StudioTests(unittest.TestCase):
 
     def test_no_accidental_clear(self):
         self.step(0, "1000", True)
+        self.step(0.03, "1000", True)
         for t, x in [(1, 50), (1.5, 90), (2, 150)]:
             self.step(t, "1111", False, x)
         self.assertEqual(len(self.ctrl.intent.strokes), 1)
@@ -127,7 +129,7 @@ class StudioTests(unittest.TestCase):
         self.mac.move.assert_not_called()
         p[:, 0] += 10
         self.ctrl.step({"Left": p}, self.image.shape, 0.06)
-        self.mac.move.assert_called_once_with((450, 300))
+        self.mac.move.assert_called_once_with((458, 300))
         self.ctrl.step({"Left": p}, self.image.shape, 0.08)
         self.assertEqual(self.mac.move.call_count, 1)
         p[4, 0] += 25
@@ -146,7 +148,7 @@ class StudioTests(unittest.TestCase):
         gui = self.mac.ready.return_value
         gui.size.return_value = (1000, 500)
         gui.position.return_value = (400, 300)
-        for t, x in [(0, 100), (0.04, 150), (0.08, 150)]:
+        for t, x in [(0, 100), (0.04, 180), (0.08, 180)]:
             self.step(t, "1000", False, x)
         self.assertEqual(self.mac.move.call_count, 2)
         self.assertGreater(self.mac.move.call_args.args[0][0], 400)
@@ -157,6 +159,7 @@ class StudioTests(unittest.TestCase):
 
     def test_short_clear_and_undo(self):
         self.step(0, "1000", True)
+        self.step(0.03, "1000", True)
         self.step(0.2, "1111", False, 50)
         self.step(0.5, "1110", False, 95)
         self.assertFalse(self.ctrl.intent.strokes)
@@ -170,7 +173,7 @@ class StudioTests(unittest.TestCase):
             p[:, 1] += dy
             self.ctrl.step({"Left": p}, self.image.shape, i * 0.1)
         self.assertEqual(
-            [call.args[0] for call in self.mac.scroll.call_args_list], [-3, -3, 3, 3]
+            [call.args[0] for call in self.mac.scroll.call_args_list], [-1, 1]
         )
         self.mac.tabs.assert_not_called()
         self.mac.desktop.assert_not_called()
@@ -207,7 +210,13 @@ class StudioTests(unittest.TestCase):
     def test_pinch_with_extended_fingers(self):
         p = hand("1111", pinch=True)
         p[4, 2] = 40
-        self.ctrl.step({"Left": p}, self.image.shape, 0)
+        for t in (0, 0.04):
+            self.ctrl.step({"Left": p}, self.image.shape, t)
+        self.assertFalse(self.ctrl.intent.strokes)
+        p[4, 2] = 2
+        self.ctrl.step({"Left": p}, self.image.shape, 0.1)
+        self.assertFalse(self.ctrl.intent.strokes)
+        self.ctrl.step({"Left": p}, self.image.shape, 0.14)
         self.assertFalse(self.ctrl.intent.render(self.image, True)[50, 100].any())
 
     def test_volume(self):

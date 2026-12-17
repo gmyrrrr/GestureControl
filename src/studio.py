@@ -6,6 +6,7 @@ import cv2
 from PIL import Image, ImageTk
 
 from .intents.drawing import Drawing
+from .intents.shazam import Shazam
 from .intents.volume import Volume
 
 BG, PANEL, INK, MUTED, MINT, GOLD = (
@@ -19,7 +20,7 @@ BG, PANEL, INK, MUTED, MINT, GOLD = (
 
 
 class Studio:
-    def __init__(self, root, controller):
+    def __init__(self, root, controller, dispatch=None):
         self.root, self.ctrl = root, controller
         cfg = controller.cfg["window"]
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
@@ -33,6 +34,13 @@ class Studio:
             w / 2, h / 2, text="Initialisation de la caméra…", fill=MINT
         )
         self.photo = None
+        self.retry = tk.Button(
+            root,
+            text="Relancer l’écoute",
+            command=lambda: (
+                dispatch(self.ctrl.cfg["keys"]["retry"]) if dispatch else None
+            ),
+        )
 
     def show(self, image, f, fps):
         c, ctrl = self.canvas, self.ctrl
@@ -45,6 +53,12 @@ class Studio:
         side = min(410, max(310, int(0.31 * w)))
         split = w - side
         unit = min(1.35, h / 690, side / 350)
+
+        if isinstance(intent, Shazam):
+            self.retry.configure(text=f"Relancer l’écoute  ({keys['retry'].upper()})")
+            self.retry.place(x=split + 18, y=290 * unit, width=side - 36, height=36)
+        else:
+            self.retry.place_forget()
 
         def label(x, y, s, size=15, color=INK, bold=False, **kw):
             c.create_text(

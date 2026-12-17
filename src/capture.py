@@ -7,6 +7,7 @@ from queue import Empty
 
 import cv2
 
+from .continuity import HandHistory
 from .hand_tracking import Tracker, skeleton
 from .paths import MODELS
 
@@ -51,6 +52,7 @@ def capture(ctrl, frames, keys, done):
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, camera["width"])
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, camera["height"])
             MODELS.mkdir(exist_ok=True)
+            history = HandHistory()
             tracker = Tracker(MODELS, camera["confidence"])
             failures = 0
             previous, fps = time.monotonic(), 0.0
@@ -66,6 +68,7 @@ def capture(ctrl, frames, keys, done):
                 image = cv2.flip(image, 1)
                 hands = tracker.detect(image)
                 now = time.monotonic()
+                hands = history.assign(hands, now, ctrl.cfg["tracking"])
                 fps = 0.9 * fps + 0.1 / max(0.001, now - previous)
                 previous = now
                 with objc.autorelease_pool():

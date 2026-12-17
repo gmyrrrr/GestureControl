@@ -12,7 +12,8 @@ from src.studio import Studio
 root = tk.Tk()
 ctrl = Controller(load(), Mock())
 ctrl.mac.open_codex.return_value = "Codex ouvert"
-view = Studio(root, ctrl)
+send = Mock()
+view = Studio(root, ctrl, send)
 image = np.zeros((540, 960, 3), np.uint8)
 for size in ("800x540", "1100x700"):
     root.geometry(size)
@@ -26,6 +27,10 @@ for size in ("800x540", "1100x700"):
             ctrl.state = state
             view.show(ctrl.intent.render(image.copy()), frame, 30)
             root.update()
+            assert bool(view.retry.winfo_ismapped()) == (mode == "4")
+            if mode == "4":
+                view.retry.invoke()
+                send.assert_called_with(ctrl.cfg["keys"]["retry"])
             for item in view.canvas.find_all():
                 if view.canvas.type(item) == "text":
                     a, b, x, y = view.canvas.bbox(item)

@@ -19,6 +19,18 @@ class Mouse(Intent):
         self.center = None
         self.boost = False
         self.detail = "Lever l’index pour centrer"
+        self.interrupted = False
+
+    def pause(self, now):
+        # Ne jamais déplacer le curseur à partir d’une position extrapolée.
+        if not self.interrupted:
+            self.lost_since = now
+        self.interrupted = True
+        self.last = None
+        self.path.clear()
+        self.fingers.clear()
+        self.axis = None
+        self.detail = "Suivi en pause"
 
     def two_fingers(self, f):
         c, t = self.cfg["mouse"], self.cfg["tracking"]
@@ -52,21 +64,47 @@ class Mouse(Intent):
         if "scroll" in f.active and f.now - self.two_since >= c["scroll_delay"]:
             self.axis = "scroll"
             self.detail = "Défilement ↓" if offset < 0 else "Défilement ↑"
-            if self.ready("scroll", f.now, c["scroll_interval"]):
+            depth = min(
+                1.0, (abs(offset) - c["scroll_deadzone"]) / (0.5 - c["scroll_deadzone"])
+            )
+            interval = c["scroll_slow"] + depth * (
+                c["scroll_interval"] - c["scroll_slow"]
+            )
+            if self.ready("scroll", f.now, interval):
                 return self.mac.scroll(
                     -c["scroll_steps"] if offset < 0 else c["scroll_steps"]
                 )
 
     def follow(self, f, gui, dt):
         c = self.cfg["mouse"]
+        # La paume stabilise les petites rotations sans supprimer le contrôle de l’index.
+        palm = f.hand[[0, 5, 9, 13, 17], :2].mean(axis=0)
         tip = f.hand[8, :2].copy()
         if self.center is None:
-            self.center = self.previous = tip
+            self.palm_offset = tip - palm
+        target = tip + c["palm_weight"] * (palm + self.palm_offset - tip)
+        if self.interrupted and self.center is not None:
+            self.center = self.center + target - self.previous
+            self.previous = self.filtered = target
+            self.interrupted = False
+            return
+        self.interrupted = False
+        if self.center is not None:
+            speed = np.linalg.norm(target - self.filtered)
+            alpha = np.clip(speed / (c["jitter_px"] * 5), 0.28, 1.0)
+            self.filtered = self.filtered + alpha * (target - self.filtered)
+            tip = self.filtered
+        if self.center is None:
+            self.center = self.previous = self.filtered = tip
             self.radius = min(f.width, f.height) * c["radius"]
             return
         offset = tip - self.center
         distance = np.linalg.norm(offset)
-        strength = np.clip(distance / self.radius - 1, 0.0, 1.0)
+        strength = np.clip(
+            (distance - self.radius) / (min(f.width, f.height) * c["boost_range"]),
+            0.0,
+            1.0,
+        )
         self.boost = strength > 0
         self.detail = (
             "Accélération" if self.boost else "Suivi · pouce écarté pour cliquer"
@@ -105,6 +143,10 @@ class Mouse(Intent):
             self.fingers.clear()
             self.axis = None
         if "pointer" not in f.active:
+            if not two and "desktop" not in f.active and self.center is not None:
+                self.pause(f.now)
+                if f.now - self.lost_since < self.cfg["tracking"]["grace"]:
+                    return
             self.last = self.thumb = self.center = None
             self.boost = False
             self.pressed = False
@@ -117,6 +159,8 @@ class Mouse(Intent):
         p = f.hand
         palm = max(np.linalg.norm(p[0] - p[9]), 1e-6)
         spread = np.linalg.norm(p[4] - p[5]) / palm
+        if self.interrupted:
+            self.thumb = None
         if self.thumb is None:
             self.thumb = spread
         self.thumb = min(self.thumb, spread)
@@ -133,7 +177,7 @@ class Mouse(Intent):
             if self.ready("click", f.now, c["click_interval"]):
                 self.detail = "Clic · ramener le pouce"
                 return self.mac.click_at(tuple(gui.position()))
-        if self.pressed or delta > c["thumb_release"]:
+        if self.pressed:
             return
 
         self.follow(f, gui, dt)

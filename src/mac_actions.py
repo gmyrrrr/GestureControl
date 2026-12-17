@@ -10,7 +10,7 @@ class Mac:
     def __init__(self):
         self.gui = None
         self.proc = None
-        self.error = None
+        self.restart_cfg = None
 
     def ready(self):
         if self.gui is None:
@@ -98,7 +98,17 @@ class Mac:
         gui.hotkey(*cfg["shortcut"])
         return "Raccourci vocal envoyé à Codex"
 
+    def restart_shazam(self, cfg):
+        # Seul le processus lancé par cette application peut être relancé.
+        if self.proc is None or self.proc.poll() is not None:
+            return self.shazam(cfg)
+        if self.restart_cfg is None:
+            self.proc.terminate()
+            self.restart_cfg = cfg.copy()
+        return "Relance de l’écoute…"
+
     def shazam(self, cfg):
+        self.restart_cfg = None
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             return "Arrêt de Shazam demandé"
@@ -113,9 +123,19 @@ class Mac:
             raise FileNotFoundError(f"Check Shazam paths: {exe}, {script}")
         env = os.environ.copy()
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "")
+        command = [str(exe), "-u", str(script)]
+        if script.name == "karaoke.py":
+            command = [
+                str(exe),
+                "-u",
+                str(Path(__file__).with_name("karaoke_launcher.py")),
+                str(script),
+                str(cfg["sample_seconds"]),
+                str(cfg["retry_seconds"]),
+            ]
         with (folder / "gesture_karaoke.log").open("a") as log:
             self.proc = subprocess.Popen(
-                [str(exe), "-u", str(script)],
+                command,
                 cwd=folder,
                 env=env,
                 stdout=log,
@@ -123,13 +143,15 @@ class Mac:
                 stdin=subprocess.DEVNULL,
                 start_new_session=True,
             )
-        return f"STARTED Shazam PID {self.proc.pid} (check window)"
+        return "Shazam lancé · écoute en cours de démarrage"
 
     def poll(self):
         if self.proc and self.proc.poll() is not None:
             code = self.proc.returncode
             self.proc = None
-            return f"Shazam exited ({code}); see gesture_karaoke.log"
+            if self.restart_cfg is not None:
+                return self.shazam(self.restart_cfg)
+            return f"Shazam arrêté ({code}) · voir gesture_karaoke.log"
 
     def test_mouse(self):
         g = self.ready()

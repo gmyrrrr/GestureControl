@@ -21,6 +21,18 @@ def load(path=CONFIG):
         and 0 < m["scroll_deadzone"] < 0.5
         and m["gain"] > 0
         and m["radius"] > 0
+        and m["jitter_px"] > 0
+        and m["boost_range"] > 0
+        and 0 <= m["palm_weight"] <= 1
+        and 0 < m["scroll_interval"] <= m["scroll_slow"]
+        and 0 < cfg["cube"]["min_seconds"] < cfg["cube"]["double_seconds"]
+        and 0 < t["grace"] < n["select_hold"]
+        and 0 <= t["side_bias"] < 1
+        and 0 <= n["thumb_margin"] < n["thumb_spread"]
+        and d["depth_limit"] > 0
+        and d["bridge_ratio"] > 0
+        and type(d["confirm_frames"]) is int
+        and d["confirm_frames"] >= 1
         and m["scroll_delay"] >= 0
         and 0 < d["pinch_on"] < d["pinch_off"]
     ):
@@ -55,6 +67,11 @@ def load(path=CONFIG):
             or rule.get("hold", 1) <= 0
         ):
             raise ValueError(f"Geste invalide {rule}")
+    if any(
+        type(cfg["shazam"][k]) is not int or cfg["shazam"][k] < 1
+        for k in ("sample_seconds", "retry_seconds")
+    ):
+        raise ValueError("Durées Shazam invalides")
     if n["select_hold"] <= 0:
         raise ValueError("Durée invalide")
     return cfg

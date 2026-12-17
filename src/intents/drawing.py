@@ -46,6 +46,8 @@ class Drawing(Intent):
     def reset(self):
         super().reset()
         self.pens = {}
+        self.pending = {}
+        self.missing = {}
         self.changed = False
 
     def update(self, f):
@@ -70,6 +72,8 @@ class Drawing(Intent):
         self.trace("left", f.left, ink if f.left_draw else None, f.now)
 
     def clear(self, direction=None):
+        self.pending.clear()
+        self.missing.clear()
         self.pens.clear()
         if self.strokes:
             self.cleared = self.strokes
@@ -78,11 +82,42 @@ class Drawing(Intent):
         return f"Dessin effacé · {self.cfg['keys']['undo'].upper()} pour restaurer"
 
     def trace(self, side, hand, kind, now):
+        c = self.settings
+        pen = self.pens.get(side)
+        grace = self.cfg["tracking"]["grace"]
+        if (
+            hand is None
+            and pen is not None
+            and now - self.missing.setdefault(side, now) < grace
+        ):
+            return
+        if side in self.missing and hand is not None and pen is not None:
+            distance = np.linalg.norm(hand[8, :2] - pen.point)
+            if now - self.missing[side] >= grace or distance > c[
+                "bridge_ratio"
+            ] * np.linalg.norm(hand[0] - hand[9]):
+                self.pens.pop(side)
+                pen = None
+        self.missing.pop(side, None)
         if kind is None:
             self.pens.pop(side, None)
+            self.pending.pop(side, None)
             return
-        c = self.settings
         raw = hand[8, :2]
+        if kind[0] is not None and (pen is None or pen.kind != kind):
+            self.pens.pop(side, None)
+            samples = self.pending.setdefault(side, [])
+            samples.append((raw.copy(), now))
+            if len(samples) < c["confirm_frames"]:
+                return
+            for point, timestamp in self.pending.pop(side):
+                self.add_point(side, kind, point, timestamp)
+            return
+        self.pending.pop(side, None)
+        self.add_point(side, kind, raw, now)
+
+    def add_point(self, side, kind, raw, now):
+        c = self.settings
         pen = self.pens.get(side)
         if pen is None or pen.kind != kind:
             pen = self.pens[side] = Pen(kind, [], raw, raw, now)

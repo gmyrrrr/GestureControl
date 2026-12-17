@@ -3,7 +3,7 @@
     "index": 0,
     "width": 960,
     "height": 540,
-    "confidence": 0.6,
+    "confidence": 0.5,
     "retry_seconds": 1,
     "read_failures": 5
   },
@@ -14,7 +14,9 @@
     "smoothing": 0.35,
     "swipe_distance": 0.13,
     "swipe_seconds": 0.55,
-    "swipe_gap": 0.13
+    "swipe_gap": 0.13,
+    "grace": 0.2,
+    "side_bias": 0.55
   },
   "volume": {
     "min_ratio": 0.2,
@@ -23,8 +25,8 @@
     "deadband": 4
   },
   "mouse": {
-    "scroll_interval": 0.08,
-    "scroll_deadzone": 0.13,
+    "scroll_interval": 0.095,
+    "scroll_deadzone": 0.11,
     "swipe_cooldown": 0.85,
     "tab_right": [
       "ctrl",
@@ -40,11 +42,14 @@
     "thumb_release": 0.14,
     "click_interval": 0.35,
     "axis_ratio": 1.2,
-    "scroll_steps": 3,
-    "radius": 0.16,
-    "gain": 1.25,
+    "scroll_steps": 1,
+    "radius": 0.28,
+    "gain": 1.45,
     "jitter_px": 1.8,
-    "scroll_delay": 0.23
+    "scroll_delay": 0.19,
+    "boost_range": 0.18,
+    "palm_weight": 0.38,
+    "scroll_slow": 0.38
   },
   "drawing": {
     "width": 6,
@@ -79,13 +84,19 @@
     "min_shape": 35,
     "line_error": 0.09,
     "circle_error": 0.2,
-    "pinch_on": 0.4,
-    "pinch_off": 0.55
+    "pinch_on": 0.235,
+    "pinch_off": 0.36,
+    "depth_limit": 0.32,
+    "confirm_frames": 2,
+    "bridge_ratio": 0.55,
+    "min_reach": 1.1
   },
   "shazam": {
     "folder": "~/Documents/Projects/Shazam",
     "script": "karaoke.py",
-    "python": ".venv/bin/python"
+    "python": ".venv/bin/python",
+    "sample_seconds": 5,
+    "retry_seconds": 3
   },
   "bindings": {
     "volume": {
@@ -101,7 +112,7 @@
     "scroll": {
       "mode": "1",
       "pose": "1100",
-      "description": "Deux doigts · haut ↓ / bas ↑",
+      "description": "Deux doigts ↕ · vitesse progressive",
       "pinch": false
     },
     "desktop": {
@@ -112,7 +123,7 @@
     "shazam": {
       "mode": "4",
       "pose": "1001",
-      "hold": 0.8,
+      "hold": 0.55,
       "description": "Index + auriculaire · ouvrir/fermer Shazam"
     },
     "cube": {
@@ -158,6 +169,18 @@
       "pose": "1111",
       "hold": 0.8,
       "description": "Paume droite · chat vocal"
+    },
+    "shape": {
+      "mode": "5",
+      "pose": "****",
+      "pinch": true,
+      "description": "Double pince droite · forme suivante"
+    },
+    "retry": {
+      "mode": "4",
+      "pose": "1111",
+      "hold": 0.7,
+      "description": "Paume droite · relancer l’écoute"
     }
   },
   "start": "2",
@@ -168,8 +191,10 @@
   },
   "navigation": {
     "select_hold": 0.65,
-    "thumb_spread": 0.85,
-    "swap_hands": true
+    "thumb_spread": 0.63,
+    "swap_hands": true,
+    "thumb_margin": 0.07,
+    "open_cosine": -0.55
   },
   "modes": {
     "1": {
@@ -200,9 +225,10 @@
     "5": {
       "title": "Cube 3D",
       "pose": "1111",
-      "description": "5 doigts",
+      "description": "5 doigts ou poing",
       "thumb": true,
-      "intent": "cube"
+      "intent": "cube",
+      "alternate": "0000"
     },
     "0": {
       "title": "Codex",
@@ -216,7 +242,9 @@
     "minimum": 65,
     "maximum": 600,
     "yaw": 5,
-    "pitch": 4
+    "pitch": 4,
+    "double_seconds": 0.72,
+    "min_seconds": 0.16
   },
   "keys": {
     "test": "t",
@@ -229,7 +257,9 @@
     "save": "s",
     "colors": "6789",
     "increase": "+=",
-    "decrease": "-"
+    "decrease": "-",
+    "retry": "j",
+    "shape": "n"
   },
   "codex": {
     "shortcut": [
