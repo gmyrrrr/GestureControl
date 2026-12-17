@@ -29,8 +29,9 @@ class Mouse(Intent):
         self.last = None
         if self.path and now - self.path[-1][0] > self.cfg["tracking"]["swipe_gap"]:
             self.path.clear()
-        self.fingers.clear()
-        self.axis = None
+        if self.fingers and now - self.fingers[-1][0] > self.cfg["tracking"]["grace"]:
+            self.fingers.clear()
+            self.axis = None
         self.detail = "Tracking paused"
 
     def two_fingers(self, f):
@@ -46,7 +47,11 @@ class Mouse(Intent):
         self.fingers.append((f.now, point))
         dx, dy = point - self.fingers[0][1]
         if self.axis == "tabs":
-            return
+            if f.now - self.tab_time < c["swipe_cooldown"]:
+                return
+            self.axis = None
+            self.fingers = [(f.now, point)]
+            dx = dy = 0
         # Allow time for a horizontal tab swipe before starting to scroll.
         if (
             self.axis is None
@@ -55,11 +60,13 @@ class Mouse(Intent):
             and abs(dx) > c["axis_ratio"] * abs(dy)
         ):
             self.axis = "tabs"
+            self.tab_time = f.now
             if self.ready("tabs", f.now, c["swipe_cooldown"]):
                 return self.mac.tabs(dx, c)
             return
         offset = point[1] / f.height - 0.5
         if abs(offset) <= c["scroll_deadzone"]:
+            self.detail = "Scroll centered"
             self.axis = None
             return
         if "scroll" in f.active and f.now - self.two_since >= c["scroll_delay"]:
@@ -73,7 +80,8 @@ class Mouse(Intent):
             )
             if self.ready("scroll", f.now, interval):
                 return self.mac.scroll(
-                    -c["scroll_steps"] if offset < 0 else c["scroll_steps"]
+                    -c["scroll_steps"] if offset < 0 else c["scroll_steps"],
+                    pixels=c["scroll_pixels"],
                 )
 
     def follow(self, f, gui, dt):

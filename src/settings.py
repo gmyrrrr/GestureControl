@@ -46,7 +46,16 @@ def load(path=CONFIG):
         raise ValueError("Invalid tracking, mouse or volume thresholds")
     clap = cfg["clap"]
     if not (
-        0 < clap["touch"] < clap["reopen"] < clap["apart"]
+        0 < cfg["pause"]["hold"]
+        and cfg["pause"]["release"] > 0
+        and len(cfg["pause"]["pose"]) == 4
+        and set(cfg["pause"]["pose"]) <= {"0", "1"}
+        and -1 < m["scroll_cosine"] < 0
+        and m["scroll_pixels"] >= 1
+        and m["scroll_steps"] > 0
+        and 0 < clap["occlusion"] < clap["approach"]
+        and clap["touch"] < clap["near"] < clap["apart"]
+        and 0 < clap["touch"] < clap["reopen"] < clap["apart"]
         and min(clap[k] for k in ("approach", "release", "vertical", "travel")) > 0
         and 0 < m["double_fist_min"] < m["double_fist_seconds"]
         and m["left_click_hold"] > 0

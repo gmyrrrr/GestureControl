@@ -5,7 +5,7 @@ from enum import Enum, auto
 
 import numpy as np
 
-from .gestures import Clap, DoubleFist, LeftClick
+from .gestures import Clap, DoubleFist, LeftClick, PauseGesture
 from .hand_tracking import finger_pose, matches, pinch_ratio
 from .intents import INTENTS, Drawing, Mouse
 from .paths import ROOT
@@ -46,7 +46,8 @@ class Controller:
         self.intents = {
             k: INTENTS[r["intent"]](cfg, mac) for k, r in cfg["modes"].items()
         }
-        self.away = False
+        self.away = self.paused = False
+        self.toggle = PauseGesture()
         self.quit_requested = False
         self.home_request = 0
         self.mode = cfg["start"]
@@ -108,10 +109,29 @@ class Controller:
         self.progress = min(1.0, (now - self.since) / delay)
         return self.progress >= 1
 
+    def toggle_pause(self):
+        self.paused = not self.paused
+        self.stop()
+        self.enable_mode()
+        if not self.access_pending:
+            self.feedback = "Paused" if self.paused else "Resumed"
+
+    @property
+    def status(self):
+        if self.paused:
+            return "PAUSED · right pinky to resume"
+        if self.clap.contact is not None:
+            return "Separate hands to quit"
+        return self.feedback
+
     def key(self, key, shape):
         keys = self.cfg["keys"]
         if key in ("workspace:away", "workspace:home"):
             self.set_workspace(key == "workspace:away")
+        elif key == keys["pause"]:
+            self.toggle_pause()
+        elif self.paused:
+            return
         elif key in self.intents:
             self.select(key)
         elif key == keys["reload"]:
@@ -226,6 +246,15 @@ class Controller:
             self.left_pinch = False
         if f.hand is not None:
             f.pose = finger_pose(f.hand, t["finger_cosine"])
+            if isinstance(self.intent, Mouse) and f.pose in ("1000", "0100"):
+                relaxed = finger_pose(f.hand, self.cfg["mouse"]["scroll_cosine"])
+                if relaxed == "1100":
+                    f.pose = relaxed
+        pause = self.cfg["pause"]
+        if self.toggle.update(f.pose, now, pause):
+            self.toggle_pause()
+        if self.paused or f.pose == pause["pose"]:
+            return f
         if self.quit_requested or self.clap.update(f, self.cfg):
             self.quit_requested = True
             return f

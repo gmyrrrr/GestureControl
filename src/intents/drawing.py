@@ -19,6 +19,7 @@ class Pen:
     anchor: np.ndarray
     since: float
     fitted: np.ndarray | None = None
+    angle: float | None = None
 
 
 class Drawing(Intent):
@@ -44,7 +45,7 @@ class Drawing(Intent):
         for pen in self.pens.values():
             if pen.fitted is not None:
                 return (
-                    "Move line · release to place"
+                    "Pinch other hand to rotate"
                     if len(pen.fitted) == 2
                     else "Resize circle · release to set"
                 )
@@ -60,6 +61,7 @@ class Drawing(Intent):
         self.changed = False
         self.erasing = False
         self.left_locked = False
+        self.rotation_hand = None
 
     def update(self, f):
         c = self.settings
@@ -97,15 +99,52 @@ class Drawing(Intent):
         right = (
             (None, c["eraser_width"]) if erase else ink if "draw" in f.active else None
         )
-        self.trace("right", f.hand, right, f.now)
+        tools = {
+            "right": right,
+            "left": ink if f.left_draw and not self.left_locked else None,
+        }
+        hands = {"right": f.hand, "left": f.left}
+        # Reserve the helper until it releases, even if the drawing hand lifts first.
+        helper = self.rotation_hand
+        if helper and hands[helper] is not None and tools[helper] is None:
+            self.rotation_hand = None
+        for owner, other in (("right", "left"), ("left", "right")):
+            pen = self.pens.get(owner)
+            if pen is None or pen.fitted is None or len(pen.fitted) != 2:
+                continue
+            if tools[owner] == ink and tools[other] == ink and other not in self.pens:
+                self.rotation_hand = other
+                self.pending.pop(other, None)
+                self.rotate(pen, hands[other][8, :2] - hands[owner][8, :2])
+            else:
+                pen.angle = None
+        if self.rotation_hand:
+            tools[self.rotation_hand] = None
+        self.trace("right", f.hand, tools["right"], f.now)
         if self.left_locked:
             self.pens.pop("left", None)
             self.pending.pop("left", None)
             self.missing.pop("left", None)
         else:
-            self.trace("left", f.left, ink if f.left_draw else None, f.now)
+            self.trace("left", f.left, tools["left"], f.now)
+
+    def rotate(self, pen, vector):
+        if np.linalg.norm(vector) < self.settings["edit_min_radius"]:
+            pen.angle = None
+            return
+        angle = np.arctan2(vector[1], vector[0])
+        if pen.angle is not None:
+            delta = angle - pen.angle
+            c, s = np.cos(delta), np.sin(delta)
+            center = pen.fitted.mean(axis=0)
+            pen.fitted = center + (pen.fitted - center) @ np.array([[c, s], [-s, c]])
+            points = pen.fitted + pen.point - pen.anchor
+            pen.points[:] = [tuple(map(int, xy)) for xy in points.round()]
+            self.layer = None
+        pen.angle = angle
 
     def clear(self, direction=None):
+        self.rotation_hand = None
         self.pending.clear()
         self.missing.clear()
         self.pens.clear()

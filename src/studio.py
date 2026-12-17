@@ -121,7 +121,7 @@ class Studio:
         label(
             20,
             h - 28,
-            ctrl.feedback,
+            ctrl.status,
             14,
             GOLD if ctrl.feedback.startswith("Error") else MINT,
             width=split - 36,
@@ -133,7 +133,13 @@ class Studio:
 
         row(36, modes[ctrl.mode]["title"], 27, INK, True)
         status = (
-            "MAC ENABLED" if ctrl.armed else "BLOCKED" if intent.system else "LOCAL"
+            "PAUSED"
+            if ctrl.paused
+            else "MAC ENABLED"
+            if ctrl.armed
+            else "BLOCKED"
+            if intent.system
+            else "LOCAL"
         )
         row(74, f"{status}    L {f.left_pose}    R {f.pose}", 14, MUTED, True)
         row(116, intent.detail or "Mode gestures", 17, MINT, True)
@@ -192,7 +198,7 @@ class Studio:
         bar(x, 624 * unit, side - 42, ctrl.progress)
         row(
             655,
-            f"{keys['test']} Test    {keys['reload']} Reload    {keys['quit']} Quit",
+            f"Right pinky / {keys['pause']} Pause   {keys['quit']} Quit",
             13,
             MUTED,
         )

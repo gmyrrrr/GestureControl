@@ -5,44 +5,77 @@ import numpy as np
 from .hand_tracking import finger_pose
 
 
+class PauseGesture:
+    """Require a fresh hold after releasing the toggle pose."""
+
+    def __init__(self):
+        self.start = self.last = None
+        self.latched = False
+
+    def update(self, pose, now, cfg):
+        if self.last is not None and now - self.last > cfg["release"]:
+            self.start = None
+            self.latched = False
+        if pose != cfg["pose"]:
+            return False
+        self.last = now
+        if self.start is None:
+            self.start = now
+        if not self.latched and now - self.start >= cfg["hold"]:
+            self.latched = True
+            return True
+        return False
+
+
 class Clap:
     def __init__(self):
-        self.start = self.contact = None
+        self.starts = []
+        self.contact = self.near = None
 
     def update(self, frame, cfg):
         c = cfg["clap"]
         now = frame.now
-        if self.start and now - self.start[0] > c["approach"]:
-            self.start = None
+        self.starts = [item for item in self.starts if now - item[0] <= c["approach"]]
         if self.contact is not None and now - self.contact > c["release"]:
             self.contact = None
-        if not c["enabled"] or len(frame.hands) != 2:
+        if not c["enabled"]:
             return False
+        if len(frame.hands) != 2:
+            # Edge-on palms can merge into a single detection at impact.
+            if self.near is not None and now - self.near <= c["occlusion"]:
+                self.contact = now
+                self.starts.clear()
+                self.near = None
+            return False
+        self.near = None
         hands = frame.hands
-        if any(
-            finger_pose(p, cfg["navigation"]["open_cosine"]).count("1") < 3
-            for p in hands
-        ):
-            self.start = self.contact = None
-            return False
         a, b = sorted(
             (p[[0, 5, 9, 13, 17], :2].mean(axis=0) for p in hands), key=lambda v: v[0]
         )
         scale = max(1.0, np.mean([np.linalg.norm(p[0] - p[9]) for p in hands]))
         gap = np.linalg.norm(b - a) / scale
         if abs(b[1] - a[1]) > scale * c["vertical"]:
-            self.start = self.contact = None
+            self.starts.clear()
+            self.contact = None
         elif self.contact is not None:
             if gap >= c["reopen"]:
                 self.contact = None
                 return True
         elif gap >= c["apart"]:
-            self.start = (now, a[0], b[0])
-        elif self.start and gap <= c["touch"]:
-            _, left, right = self.start
-            if min(a[0] - left, right - b[0]) >= scale * c["travel"]:
+            if all(
+                finger_pose(p, cfg["navigation"]["open_cosine"]).count("1") >= 3
+                for p in hands
+            ):
+                self.starts.append((now, a[0], b[0]))
+        elif gap <= c["near"] and any(
+            min(a[0] - left, right - b[0]) >= scale * c["travel"]
+            for _, left, right in self.starts
+        ):
+            if gap <= c["touch"]:
                 self.contact = now
-            self.start = None
+                self.starts.clear()
+            else:
+                self.near = now
         return False
 
 

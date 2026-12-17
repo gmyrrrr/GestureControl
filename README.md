@@ -2,7 +2,9 @@
 
 Control your Mac, draw with both hands and manipulate 3D shapes using a webcam. Hand tracking runs locally. Gesture Studio starts in mouse mode with the window maximized.
 
-**[Gesture and keyboard guide](docs/gestures.md)** · **[Settings](config/gestures.json)** · **[Entry point](gesture_control.py)**
+**[Gesture and keyboard guide](docs/gestures.md)** · **[Engineering walkthrough](docs/engineering.md)** · **[Settings](config/gestures.json)** · **[Entry point](gesture_control.py)**
+
+Hold up only your right pinky for 0.65 seconds to pause controls. Lower it and repeat to resume. **P** also works in the main window.
 
 ## Run on macOS
 

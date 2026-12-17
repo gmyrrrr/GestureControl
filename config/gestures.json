@@ -53,7 +53,9 @@
     "thumb_enabled": false,
     "double_fist_seconds": 0.95,
     "double_fist_min": 0.2,
-    "left_click_hold": 0.07
+    "left_click_hold": 0.07,
+    "scroll_cosine": -0.52,
+    "scroll_pixels": 36
   },
   "drawing": {
     "width": 6,
@@ -127,8 +129,7 @@
     "scroll": {
       "mode": "1",
       "pose": "1100",
-      "description": "Two fingers ↕ · variable speed",
-      "pinch": false
+      "description": "Two fingers ↕ · variable speed"
     },
     "desktop": {
       "mode": "1",
@@ -164,7 +165,6 @@
     "tabs": {
       "mode": "1",
       "pose": "1100",
-      "pinch": false,
       "description": "Two fingers ↔ switch tabs"
     },
     "color": {
@@ -280,7 +280,8 @@
     "increase": "+=",
     "decrease": "-",
     "retry": "j",
-    "shape": "n"
+    "shape": "n",
+    "pause": "p"
   },
   "codex": {
     "shortcut": [
@@ -295,9 +296,16 @@
     "approach": 0.46,
     "release": 0.55,
     "apart": 2.6,
-    "touch": 1.05,
+    "touch": 1.35,
     "travel": 0.48,
-    "vertical": 1.1,
-    "reopen": 1.85
+    "vertical": 1.5,
+    "reopen": 1.85,
+    "near": 2.05,
+    "occlusion": 0.16
+  },
+  "pause": {
+    "pose": "0001",
+    "hold": 0.65,
+    "release": 0.22
   }
 }

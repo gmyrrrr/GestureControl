@@ -110,3 +110,92 @@ class InteractionTests(unittest.TestCase):
             self.assertEqual(len(p), 129)
             np.testing.assert_allclose((p[0] + p[64]) / 2, [200, 160], atol=1)
             self.assertAlmostEqual(np.ptp(p[:, 0]), 2 * radius, delta=2)
+
+    def test_pause_blocks_actions_until_a_second_hold(self):
+        for i in range(21):
+            self.step(i / 10, hand("0001"))
+        self.assertTrue(self.ctrl.paused)
+        self.ctrl.key("2", self.shape)
+        for i in range(6):
+            self.step(2.1 + i / 10, hand("1100"), hand("0000"))
+        self.step(3, hand("1111", 280), hand("1111", 80))
+        self.step(3.2, hand("1111", 192), hand("1111", 165))
+        self.step(3.4, hand("1111", 280), hand("1111", 80))
+        self.assertFalse(self.ctrl.quit_requested)
+        self.assertEqual(self.ctrl.mode, "1")
+        self.mac.click_at.assert_not_called()
+        self.mac.scroll.assert_not_called()
+        for i in range(9):
+            self.step(4 + i / 10, hand("0001"))
+        self.assertFalse(self.ctrl.paused)
+        for i in range(5):
+            self.step(5 + i / 10, hand("1100", pinch=True))
+        self.mac.scroll.assert_called()
+
+    def test_clap_with_merged_palms(self):
+        self.step(0, hand("1111", 280), hand("1111", 80))
+        self.step(0.18, hand("1100", 215), hand("1100", 145))
+        self.step(0.24, hand("1000", 180))
+        self.assertFalse(self.ctrl.quit_requested)
+        self.step(0.42, hand("1111", 280), hand("1111", 80))
+        self.assertTrue(self.ctrl.quit_requested)
+
+    def test_dropout_alone_does_not_quit(self):
+        for t in (0, 0.3):
+            self.step(t, hand("1111", 280), hand("1111", 80))
+            self.step(t + 0.1)
+        self.assertFalse(self.ctrl.quit_requested)
+
+    def test_scroll_after_tab_without_lowering_hand(self):
+        self.step(0, hand("1100", 80))
+        self.step(0.1, hand("1100", 320))
+        self.mac.tabs.assert_called_once()
+        for i in range(15):
+            self.step(0.2 + i / 10, hand("1100", 320))
+        self.mac.scroll.assert_called()
+        self.mac.tabs.assert_called_once()
+
+    def test_rotation_preserves_length_and_releases_helper(self):
+        self.ctrl.select("2")
+        d = self.ctrl.intent
+        for i in range(12):
+            d.add_point("right", (d.ink, 6), np.array([50.0 + 10 * i, 50.0]), i * 0.04)
+        d.add_point("right", (d.ink, 6), np.array([160.0, 50.0]), 1.0)
+        original = np.array(d.strokes[0][1])
+        owner = hand("1000", 160, True)
+        self.step(1.1, owner, hand("1000", 260, True))
+        helper = hand("1000", 160, True)
+        helper[:, 1] += 100
+        self.step(1.2, owner, helper)
+        rotated = np.array(d.strokes[0][1])
+        np.testing.assert_allclose(rotated.mean(0), original.mean(0), atol=1)
+        np.testing.assert_allclose(
+            rotated[1] - rotated[0], [0, original[1, 0] - original[0, 0]], atol=1
+        )
+        self.step(1.3, hand("1000", 180, True))
+        np.testing.assert_allclose(d.strokes[0][1], rotated + [20, 0], atol=1)
+        self.assertEqual(len(d.strokes), 1)
+
+    def test_native_scroll_event_at_pointer(self):
+        from unittest.mock import patch
+
+        import Quartz as q
+
+        from src.mac_actions import Mac
+
+        mac = Mac()
+        with (
+            patch.object(mac, "ready", return_value=self.gui),
+            patch.object(q, "CGEventPost") as post,
+        ):
+            mac.scroll(-1, pixels=36)
+            tap, event = post.call_args.args
+            self.assertEqual(tap, q.kCGHIDEventTap)
+            self.assertEqual(tuple(q.CGEventGetLocation(event)), (430, 290))
+            self.assertEqual(
+                q.CGEventGetIntegerValueField(
+                    event, q.kCGScrollWheelEventPointDeltaAxis1
+                ),
+                -36,
+            )
+            self.gui.failSafeCheck.assert_called_once()

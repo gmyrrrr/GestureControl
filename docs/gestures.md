@@ -17,9 +17,13 @@ Use your right hand for actions. Moving it out of view stops commands and keeps 
 
 Tracking uses recent palm positions to correct brief hand label changes. When tracking drops, movement pauses and the app retains the hand position for up to 0.20 seconds. Keep your hands apart and turn your palm toward the camera if a finger disappears. The pointer stays still while the hand is missing.
 
-## Quit from any mode
+## Pause and resume
 
-**Clap once and separate your hands immediately.** Start with both open hands apart at the same height, bring both palms together within 0.46 seconds, then separate them within 0.55 seconds. Keep both hands in the camera frame. The app looks for motion and uses no microphone for this gesture. Quitting discards unsaved drawings. Press **S** in Drawing first to keep a PNG. Set `clap.enabled` to `false` to disable this gesture.
+Hold up only your **right pinky** for 0.65 seconds. Look for **PAUSED** in the main window or preview. Lower it for at least 0.22 seconds and repeat to resume. **P** also toggles pause with the window focused. Tracking stays live. Mode selection, clicks, scrolling, drawing and clap-to-quit are ignored while paused. Existing external apps continue running. A pause ends an active stroke and preserves the canvas.
+
+## Quit from any active mode
+
+**Clap once and separate your hands immediately.** Start with both open hands apart at the same height, bring both palms together within 0.46 seconds, then separate them within 0.55 seconds. Look for **Separate hands to quit**. The tracker tolerates fingers curling during the approach and a brief loss of a hand after both palms converge. If it misses, start wider and keep both wrists visible before and after contact. The app looks for motion and uses no microphone for this gesture. Quitting discards unsaved drawings. Press **S** in Drawing first to keep a PNG. Set `clap.enabled` to `false` to disable this gesture.
 
 ## Mouse and desktops
 
@@ -29,7 +33,7 @@ If you see **Mouse blocked**, click **Open Accessibility Settings**. In **Privac
 
 **Click.** Aim with your right index finger. Close your left fist for at least 0.07 seconds. The pointer pauses and clicks once at its current position. Open your left hand before the next click. On the controller desktop, keep your right hand visible while clicking because a left fist alone selects 3D. On other desktops the left fist works alone. The old thumb click is optional via `mouse.thumb_enabled` and starts disabled.
 
-**Scroll.** Raise your index and middle fingers together. Their position in the camera frame determines the direction and speed.
+**Scroll.** Put the pointer over a scrollable page. Raise your right index and middle fingers together. Check for **R 1100**. Your thumb can rest naturally. Their position in the camera frame determines the direction and speed.
 
 | Fingertip position | Result |
 |---|---|
@@ -37,9 +41,9 @@ If you see **Mouse blocked**, click **Open Accessibility Settings**. In **Privac
 | Inside the central 22% of the frame | Stop scrolling |
 | Below the center band | Scroll up the page |
 
-Stay near the center band to read slowly or move toward the edge to speed up. Scrolling starts after 0.19 seconds. The delay between steps ranges from 0.38 seconds near the center to 0.095 seconds at the edge.
+Stay near the center band to read slowly or move toward the edge to speed up. Scrolling starts after 0.19 seconds. Each step requests 36 pixels through Quartz. **Scroll sent** confirms dispatch only. Adjust `mouse.scroll_pixels` to change the distance. The delay between steps ranges from 0.38 seconds near the center to 0.095 seconds at the edge.
 
-**Switch tabs.** Start near the center and swipe horizontally with two fingers. Lower your fingers between swipes.
+**Switch tabs.** Start near the center and swipe horizontally with two fingers. After the swipe cooldown, keep both fingers raised above or below center to scroll again.
 
 **Switch desktops.** Swipe horizontally with an open palm. Swipe right for the desktop on the left and left for the desktop on the right. Cover at least 8% of the frame width within 0.65 seconds. The yellow bar shows progress. Wait 0.85 seconds between swipes.
 
@@ -55,7 +59,7 @@ Drawing starts with black ink on white. Pinch the thumb and index finger of eith
 
 - **Lift the pen** by separating your fingers before moving across the page. A stroke can resume if a hidden fingertip reappears nearby within 0.32 seconds.
 - **Straighten a line or smooth a circle** by holding the pinch still for 0.48 seconds at the end of the stroke, then keeping the pinch closed to edit. For a circle, complete at least 82% of a turn and finish near the starting point.
-- **Move a fitted line** by moving the pinched hand. Both endpoints move together. Release to place it.
+- **Move a fitted line** by moving the pinched hand. Both endpoints move together. To rotate it, keep pinching and pinch with the other hand. Move that second hand in an arc around the first. Release the second pinch to keep the angle, then release the drawing hand to finish.
 - **Resize a fitted circle** by moving toward its center to shrink it or away to enlarge it. The center stays fixed. Release to finish. One undo removes the entire stroke, including its edits.
 - **Erase** by holding up your right index and middle fingers for 0.18 seconds. Spread your left thumb and index finger to enlarge the eraser or bring them together to shrink it. The diameter ranges from 12 to 155 pixels and stays set when you remove your left hand. The left hand cannot draw while adjusting the eraser. Release the pinch before drawing again. Press **U** once to undo the entire eraser pass.
 - **Change color** by raising your right index and little fingers for 0.45 seconds. Release before repeating.
@@ -96,6 +100,7 @@ These shortcuts work while the Gesture Studio window has focus.
 | **K** / **J** | Toggle Shazam / restart recognition |
 | **N** | Cycle through 3D shapes |
 | **R** | Reload settings |
+| **P** | Pause or resume controls |
 | **Q** or **Esc** | Quit |
 | **6–9** | Select a drawing color |
 | **+** / **−** | Adjust pen width or 3D zoom |

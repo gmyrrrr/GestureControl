@@ -115,8 +115,12 @@ class SpacePreview:
             f"{selected}   {modes[selected]['title']}   "
             + (f"{ctrl.progress:.0%}" if ctrl.candidate else ""),
             f"Left   {frame.left_pose}      Right   {frame.pose}",
-            action or ctrl.intent.detail or "Use your left hand alone to switch modes",
-            ctrl.feedback,
+            "Gestures paused"
+            if ctrl.paused
+            else action
+            or ctrl.intent.detail
+            or "Use your left hand alone to switch modes",
+            ctrl.status,
         ]
         for label, line in zip(self.labels, lines):
             label.setStringValue_(line)

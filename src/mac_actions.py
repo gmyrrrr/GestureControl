@@ -81,9 +81,19 @@ class Mac:
         self.ready().click(*xy)
         return "Click sent"
 
-    def scroll(self, d):
-        self.ready().scroll(d)
-        return "SENT scroll (app response not verified)"
+    def scroll(self, d, *, pixels):
+        import Quartz as q
+
+        gui = self.ready()
+        gui.failSafeCheck()
+        event = q.CGEventCreateScrollWheelEvent(
+            None, q.kCGScrollEventUnitPixel, 1, int(d * pixels)
+        )
+        if event is None:
+            return "Error creating scroll event"
+        q.CGEventSetLocation(event, tuple(gui.position()))
+        q.CGEventPost(q.kCGHIDEventTap, event)
+        return "Scroll sent ↓" if d < 0 else "Scroll sent ↑"
 
     def desktop(self, d):
         import Quartz as Q
