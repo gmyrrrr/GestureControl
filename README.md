@@ -1,27 +1,77 @@
 # Gesture Studio
 
-Control your Mac, draw with both hands and manipulate 3D shapes using a webcam. Hand tracking runs locally. Gesture Studio starts in mouse mode with the window maximized.
+Use your webcam to move the pointer, switch desktops, draw with both hands, change the volume or manipulate 3D shapes. Hand tracking runs locally with MediaPipe.
 
-**[Gesture and keyboard guide](docs/gestures.md)** · **[Engineering walkthrough](docs/engineering.md)** · **[Settings](config/gestures.json)** · **[Entry point](gesture_control.py)**
+**macOS only** · Tested with Python 3.12 · [Gesture guide](docs/gestures.md) · [How it works](docs/engineering.md) · [Settings](config/gestures.json)
 
-Hold up only your right pinky for 0.65 seconds to pause controls. Lower it and repeat to resume. **P** also works in the main window.
+## Quick start
 
-## Run on macOS
+### 1. Check your Mac
 
-If you already have the project environment, run this command from the project folder.
+You need a webcam, Git, Python 3.12 with Tk and an internet connection for installation and the first model download. In Terminal, run the following check. Close the small Tk window before continuing.
 
 ```sh
+python3.12 -m tkinter
+```
+
+If Python or Tk is missing and you use Homebrew, run `brew install python@3.12 python-tk@3.12`. If Git is missing, run `xcode-select --install` and finish the installer.
+
+### 2. Install and launch
+
+Copy this block into Terminal. It puts the project in your home folder and installs dependencies inside the project.
+
+```sh
+cd "$HOME"
+git clone https://github.com/gmyrrrr/GestureControl.git
+cd GestureControl
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python gesture_control.py
 ```
 
-For a fresh installation, use Python with Tk support. Create the environment and install the dependencies before launching the app.
+Already cloned the repository? Open Terminal in the project folder and start at the `python3.12 -m venv .venv` line.
+
+### 3. Allow the features you use
+
+Open **System Settings → Privacy & Security** if macOS asks for access.
+
+- **Camera** lets the app see your hands. The first launch also downloads the hand model.
+- **Accessibility** lets the launcher control the pointer and send shortcuts. Only grant this to a trusted launcher. The permission can extend to other scripts run through it. You can try Drawing and 3D without granting mouse control.
+- **Microphone** is unnecessary for visual gestures, including claps. The optional karaoke integration uses it.
+
+### 4. Try a gesture
+
+Start with your hands out of view. The app opens in mouse mode. Raise your right index finger, move it slowly and close your left fist to click. For a simple camera test, press **2** in the main window and pinch your thumb and index finger to draw. Press **S** to save before quitting.
+
+| Key | Mode | First action |
+|---|---|---|
+| 1 | Mouse and desktops | Hold two fingers above the center to scroll down |
+| 2 | Drawing | Pinch to draw and hold still to straighten a line |
+| 3 | Volume | Change the distance between thumb and index finger |
+| 5 | 3D shapes | Move two hands apart to enlarge the object |
+| 4 | Shazam (optional) | Configure the external karaoke project first |
+| 0 | Codex (optional) | Install the Codex desktop app first |
+
+To switch without the keyboard, show only your left hand and hold a [mode gesture](docs/gestures.md) for 0.65 seconds.
+
+**Pause or resume** with **P** or hold up only your right pinky for 0.65 seconds, then lower it. **Quit** with **Esc** or **Q** in the main window. You can also clap and separate your hands. In 3D mode, complete two claps within 1.15 seconds so one fast zoom cannot close the app.
+
+### Launch again
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+cd "$HOME/GestureControl"
+.venv/bin/python gesture_control.py
 ```
 
-The first launch downloads the MediaPipe hand model. Grant camera access in **System Settings → Privacy & Security → Camera**. For mouse control and keyboard shortcuts, also grant the app that launches Python access under **Accessibility**.
+## Troubleshooting
+
+| Symptom | What to try |
+|---|---|
+| Mouse blocked | Check Accessibility for the launcher you actually used. Reopen with that same launcher. |
+| No camera image | Check Camera access, close other camera apps and verify `camera.index` in [settings](config/gestures.json). |
+| Hands reversed | Toggle `navigation.swap_hands` and press **R**. |
+| Scroll sent but nothing moves | Place the pointer over a long document. Check that the preview reads **R 1100**. |
+| Optional mode unavailable | See [Shazam and Codex setup](docs/gestures.md). The external apps and their dependencies are separate. |
 
 ## Follow a click through the code
 

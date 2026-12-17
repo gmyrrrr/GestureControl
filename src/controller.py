@@ -101,12 +101,18 @@ class Controller:
             self.feedback = "Paused" if self.paused else "Resumed"
 
     @property
+    def double_clap(self):
+        return self.cfg["modes"][self.mode].get("double_clap", False)
+
+    @property
     def status(self):
         if self.toggle.phase == Phase.WAIT_RELEASE:
             return ("PAUSED" if self.paused else "RESUMING") + " · lower right pinky"
         if self.paused:
             return "PAUSED · right pinky to resume"
-        if self.clap.contact is not None:
+        if self.clap.first_clap is not None:
+            return "Clap again to quit"
+        if self.clap.contact is not None and not self.double_clap:
             return "Separate hands to quit"
         return self.feedback
 
@@ -218,10 +224,12 @@ class Controller:
             )
         else:
             self.left_pinch = False
-        if self.quit_requested or self.clap.update(f, self.cfg):
+        if self.quit_requested or self.clap.update(
+            f, self.cfg, double=self.double_clap
+        ):
             self.quit_requested = True
             return f
-        if self.clap.contact is not None:
+        if self.clap.contact is not None and not self.double_clap:
             return f
         if isinstance(self.intent, Mouse):
             if f.hand is not None and self.double_fist.update(

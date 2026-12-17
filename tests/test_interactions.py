@@ -65,8 +65,25 @@ class InteractionTests(unittest.TestCase):
                 self.step(0.2, hand("1111", 192), hand("1111", 165))
                 self.assertFalse(self.ctrl.quit_requested)
                 self.step(0.42, hand("1111", 260), hand("1111", 100))
+                if mode == "5":
+                    self.assertFalse(self.ctrl.quit_requested)
+                    self.step(0.61, hand("1111", 192), hand("1111", 165))
+                    self.step(0.85, hand("1111", 260), hand("1111", 100))
                 self.assertTrue(self.ctrl.quit_requested)
         self.mac.desktop.assert_not_called()
+
+    def test_cube_zoom_stays_live_and_confirmation_expires(self):
+        self.ctrl.select("5")
+        for start in (0, 2):
+            self.step(start, hand("1111", 360), hand("1111", 60))
+            before = self.ctrl.intent.state[1]
+            self.step(start + 0.2, hand("1111", 192), hand("1111", 165))
+            self.assertLess(self.ctrl.intent.state[1], before)
+            self.step(start + 0.42, hand("1111", 360), hand("1111", 60))
+            self.assertFalse(self.ctrl.quit_requested)
+            self.assertEqual(self.ctrl.status, "Clap again to quit")
+        self.step(4)
+        self.assertIsNone(self.ctrl.clap.first_clap)
 
     def test_slow_or_one_sided_motion_is_not_a_clap(self):
         for t, x, y in [

@@ -56,6 +56,7 @@ def load(path=CONFIG):
         and -1 < m["scroll_cosine"] < 0
         and m["scroll_pixels"] >= 1
         and m["scroll_steps"] > 0
+        and clap["repeat_window"] > 0
         and 0 < clap["occlusion"] < clap["approach"]
         and clap["touch"] < clap["near"] < clap["apart"]
         and 0 < clap["touch"] < clap["reopen"] < clap["apart"]

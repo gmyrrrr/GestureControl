@@ -23,7 +23,9 @@ Hold up only your **right pinky** for 0.65 seconds. Look for **PAUSED** in the m
 
 ## Quit from any active mode
 
-**Clap once and separate your hands immediately.** Start with both open hands apart at the same height, bring both palms together within 0.46 seconds, then separate them within 0.55 seconds. Look for **Separate hands to quit**. The tracker tolerates fingers curling during the approach and a brief loss of a hand after both palms converge. If it misses, start wider and keep both wrists visible before and after contact. The app looks for motion and uses no microphone for this gesture. Quitting discards unsaved drawings. Press **S** in Drawing first to keep a PNG. Set `clap.enabled` to `false` to disable this gesture.
+**In 3D mode, clap twice.** Separate your hands after each clap. Complete the second clap within 1.15 seconds of the first. A single fast zoom may show **Clap again to quit**. Keep working and the message will expire.
+
+**In all other modes, clap once and separate your hands immediately.** Start with both open hands apart at the same height, bring both palms together within 0.46 seconds, then separate them within 0.55 seconds. Look for **Separate hands to quit**. The tracker tolerates fingers curling during the approach and a brief loss of a hand after both palms converge. If it misses, start wider and keep both wrists visible before and after contact. The app looks for motion and uses no microphone for this gesture. Quitting discards unsaved drawings. Press **S** in Drawing first to keep a PNG. Set `clap.enabled` to `false` to disable this gesture.
 
 ## Mouse and desktops
 

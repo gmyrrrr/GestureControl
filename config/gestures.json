@@ -249,6 +249,7 @@
       "description": "5 fingers or fist",
       "thumb": true,
       "intent": "cube",
+      "double_clap": true,
       "alternate": "0000"
     },
     "0": {
@@ -293,6 +294,7 @@
   },
   "clap": {
     "enabled": true,
+    "repeat_window": 1.15,
     "approach": 0.46,
     "release": 0.55,
     "apart": 2.6,

@@ -18,7 +18,7 @@ In [finger_pose](../src/hand_tracking.py), two vectors point from a finger joint
 
 The controller clears navigation, clicks, clap history and pinch state on each toggle. Each mode owns its reset method. Mouse drops its reference position so the next index observation establishes a fresh origin. Drawing ends active pens and rotation but retains completed strokes. The 3D view retains its object. Reset never calls a mode’s entry action, which could otherwise reopen another application. Tracking must keep running to recognize resume.
 
-[Clap](../src/gestures.py) stores recent open-hand positions. Both palms must move inward quickly. Contact can be directly visible or inferred from a brief dropout just after convergence. Separation confirms the motion. A camera cannot establish physical contact. A fast imitation can quit the app, and a clap entirely between frames can be missed.
+[Clap](../src/gestures.py) stores recent open-hand positions. Both palms must move inward quickly. Contact can be directly visible or inferred from a brief dropout just after convergence. Separation confirms the motion. A fast 3D zoom can produce exactly this motion. The 3D mode sets `double_clap` to keep zoom active and require two complete cycles within `clap.repeat_window`. A camera cannot establish physical contact. A fast imitation can quit the app, and a clap entirely between frames can be missed.
 
 ## 3. Dispatching and debugging a scroll
 

@@ -7,10 +7,26 @@ from .hand_tracking import finger_pose
 
 class Clap:
     def __init__(self):
+        self.first_clap = None
         self.starts = []
         self.contact = self.near = None
 
-    def update(self, frame, cfg):
+    def update(self, frame, cfg, *, double=False):
+        """Require a second complete motion in modes that use two-hand zoom."""
+        if (
+            self.first_clap is not None
+            and frame.now - self.first_clap > cfg["clap"]["repeat_window"]
+        ):
+            self.first_clap = None
+        if not self.detect_motion(frame, cfg):
+            return False
+        if double and self.first_clap is None:
+            self.first_clap = frame.now
+            return False
+        self.first_clap = None
+        return True
+
+    def detect_motion(self, frame, cfg):
         c = cfg["clap"]
         now = frame.now
         self.starts = [item for item in self.starts if now - item[0] <= c["approach"]]
@@ -38,6 +54,12 @@ class Clap:
         elif self.contact is not None:
             if gap >= c["reopen"]:
                 self.contact = None
+                # The rebound can also start the next clap.
+                if gap >= c["apart"] and all(
+                    finger_pose(p, cfg["navigation"]["open_cosine"]).count("1") >= 3
+                    for p in hands
+                ):
+                    self.starts.append((now, a[0], b[0]))
                 return True
         elif gap >= c["apart"]:
             if all(

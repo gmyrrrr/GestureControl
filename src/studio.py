@@ -114,7 +114,9 @@ class Studio:
         label(
             20,
             h - 62,
-            "Left · mode     /     Right · action     /     Clap · quit",
+            "Left · mode     /     Right · action     /     "
+            + ("Double clap" if ctrl.double_clap else "Clap")
+            + " · quit",
             14,
             MUTED,
         )

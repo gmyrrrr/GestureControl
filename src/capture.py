@@ -37,6 +37,7 @@ def process(ctrl, image, hands, now, keys):
     # Send the mode and indicators that belong to this frame.
     snapshot = copy(ctrl)
     snapshot.toggle = copy(ctrl.toggle)
+    snapshot.clap = copy(ctrl.clap)
     snapshot.intents = {ctrl.mode: copy(ctrl.intent)}
     return output, frame, snapshot
 
