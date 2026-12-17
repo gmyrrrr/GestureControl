@@ -12,7 +12,6 @@ See [README](../README.md) for setup, [Gestures](gestures.md) for controls and [
 ## Project root
 
 - [midas.py](../midas.py) launches Midas.
-- [gesture_control.py](../gesture_control.py) preserves existing shortcuts.
 - [README.md](../README.md) covers installation, startup and testing.
 - [docs/files.md](files.md) maps files to responsibilities.
 - [docs/gestures.md](gestures.md) describes gestures and shortcuts.
