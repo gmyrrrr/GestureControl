@@ -306,6 +306,7 @@
   "pause": {
     "pose": "0001",
     "hold": 0.65,
-    "release": 0.22
+    "max_frame_gap": 0.35,
+    "release": 0.18
   }
 }

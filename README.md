@@ -27,7 +27,7 @@ The first launch downloads the MediaPipe hand model. Grant camera access in **Sy
 
 1. [gesture_control.py](gesture_control.py) calls [main()](src/app.py), which creates the window and starts the background tracking thread.
 2. [capture.py](src/capture.py) reads a camera frame. [hand_tracking.py](src/hand_tracking.py) locates the fingers. [continuity.py](src/continuity.py) tracks palm positions across frames to reduce left and right hand mix-ups.
-3. [controller.py](src/controller.py) assigns each hand a role, recognizes gestures and sends a `Frame` to the active mode.
+3. [frame.py](src/frame.py) assigns hand roles and measures finger poses. [controller.py](src/controller.py) checks [pause.py](src/pause.py) before routing gestures to the active mode.
 4. [mouse.py](src/intents/mouse.py) tracks the right index finger. [gestures.py](src/gestures.py) recognizes a left fist and the controller pauses the pointer while [mac_actions.py](src/mac_actions.py) sends a click. The same gesture module detects a double right fist to return to the controller and a clap to quit.
 5. [studio.py](src/studio.py) shows the latest frame and gesture feedback. Tracking continues in the background. On other desktops, the mode locks to Mouse and desktops and [preview.py](src/preview.py) displays the camera feed and gestures in a floating panel that lets clicks pass through.
 

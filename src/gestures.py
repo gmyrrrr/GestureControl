@@ -5,28 +5,6 @@ import numpy as np
 from .hand_tracking import finger_pose
 
 
-class PauseGesture:
-    """Require a fresh hold after releasing the toggle pose."""
-
-    def __init__(self):
-        self.start = self.last = None
-        self.latched = False
-
-    def update(self, pose, now, cfg):
-        if self.last is not None and now - self.last > cfg["release"]:
-            self.start = None
-            self.latched = False
-        if pose != cfg["pose"]:
-            return False
-        self.last = now
-        if self.start is None:
-            self.start = now
-        if not self.latched and now - self.start >= cfg["hold"]:
-            self.latched = True
-            return True
-        return False
-
-
 class Clap:
     def __init__(self):
         self.starts = []

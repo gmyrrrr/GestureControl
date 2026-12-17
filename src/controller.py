@@ -1,14 +1,15 @@
 """Select modes with the left hand and dispatch gestures to the active mode. Times are in seconds."""
 
-from dataclasses import dataclass, field
 from enum import Enum, auto
 
 import numpy as np
 
-from .gestures import Clap, DoubleFist, LeftClick, PauseGesture
-from .hand_tracking import finger_pose, matches, pinch_ratio
+from .frame import Frame
+from .gestures import Clap, DoubleFist, LeftClick
+from .hand_tracking import finger_pose, matches
 from .intents import INTENTS, Drawing, Mouse
 from .paths import ROOT
+from .pause import PauseGesture, Phase
 from .settings import load
 
 
@@ -18,26 +19,6 @@ class State(Enum):
     ACTIVE = auto()
     SELECTING = auto()
     LOCKED = auto()
-
-
-@dataclass
-class Frame:
-    """Observations and gestures passed to the active mode for one frame."""
-
-    now: float
-    hands: list
-    width: int
-    height: int
-    hand: object = None
-    pose: str = "----"
-    ratio: float = 0.0
-    pinch: bool = False
-    active: set = field(default_factory=set)
-    armed: bool = False
-    left: object = None
-    left_pose: str = "----"
-    left_draw: bool = False
-    camera: object = None
 
 
 class Controller:
@@ -60,6 +41,8 @@ class Controller:
         return self.intents[self.mode]
 
     def enable_mode(self):
+        if self.paused:
+            return
         self.armed = self.intent.system
         if isinstance(self.intent, Mouse) and not self.mac.can_control():
             self.wait_for_access()
@@ -86,6 +69,7 @@ class Controller:
         self.access_pending = False
         self.intent.reset()
         self.armed = self.pinched = False
+        self.since = self.next_check = None
         self.left_pinch = False
         self.last_choice = self.last_right = None
         self.thumb_open = None
@@ -118,6 +102,8 @@ class Controller:
 
     @property
     def status(self):
+        if self.toggle.phase == Phase.WAIT_RELEASE:
+            return ("PAUSED" if self.paused else "RESUMING") + " · lower right pinky"
         if self.paused:
             return "PAUSED · right pinky to resume"
         if self.clap.contact is not None:
@@ -129,8 +115,9 @@ class Controller:
         if key in ("workspace:away", "workspace:home"):
             self.set_workspace(key == "workspace:away")
         elif key == keys["pause"]:
+            self.toggle = PauseGesture()
             self.toggle_pause()
-        elif self.paused:
+        elif self.paused or self.toggle.phase == Phase.WAIT_RELEASE:
             return
         elif key in self.intents:
             self.select(key)
@@ -210,33 +197,20 @@ class Controller:
                 self.access_pending = False
                 self.armed = True
                 self.feedback = "Mouse ready · raise your index finger"
-        h, w = shape[:2]
-        f = Frame(now, list(hands.values()), w, h)
+        f = Frame.observe(hands, shape, now, self.cfg)
         t = self.cfg["tracking"]
         drawing = isinstance(self.intent, Drawing)
-        thresholds = self.cfg["drawing"] if drawing else t
-
-        def ratio(p):
-            if drawing:
-                # Overlapping fingertips in 2D alone do not confirm a pinch.
-                scale = max(np.linalg.norm(p[0] - p[9]), 1e-6)
-                if np.linalg.norm(p[8] - p[0]) < thresholds["min_reach"] * scale:
-                    return float("inf")
-                if abs(p[4, 2] - p[8, 2]) > thresholds["depth_limit"] * scale:
-                    return float("inf")
-                return float(
-                    np.linalg.norm(p[4, :2] - p[8, :2])
-                    / max(np.linalg.norm(p[0] - p[9]), 1e-6)
-                )
-            return pinch_ratio(p)
-
-        f.hand, f.left = hands.get("Right"), hands.get("Left")
-        if self.cfg["navigation"]["swap_hands"]:
-            f.hand, f.left = f.left, f.hand
+        pause = self.cfg["pause"]
+        if self.toggle.update(f.pose, now, pause):
+            self.toggle_pause()
+        if self.paused or self.toggle.phase != Phase.READY:
+            return f
+        if isinstance(self.intent, Mouse):
+            self.intent.refine_pose(f)
+        thresholds = self.intent.pinch_settings
         if f.left is not None:
-            f.left_pose = finger_pose(f.left, t["finger_cosine"])
             self.left_pinch = (
-                ratio(f.left)
+                self.intent.measure_pinch(f.left)
                 < thresholds["pinch_off" if self.left_pinch else "pinch_on"]
             )
             f.left_draw = matches(
@@ -244,17 +218,6 @@ class Controller:
             )
         else:
             self.left_pinch = False
-        if f.hand is not None:
-            f.pose = finger_pose(f.hand, t["finger_cosine"])
-            if isinstance(self.intent, Mouse) and f.pose in ("1000", "0100"):
-                relaxed = finger_pose(f.hand, self.cfg["mouse"]["scroll_cosine"])
-                if relaxed == "1100":
-                    f.pose = relaxed
-        pause = self.cfg["pause"]
-        if self.toggle.update(f.pose, now, pause):
-            self.toggle_pause()
-        if self.paused or f.pose == pause["pose"]:
-            return f
         if self.quit_requested or self.clap.update(f, self.cfg):
             self.quit_requested = True
             return f
@@ -289,7 +252,7 @@ class Controller:
             return f
         if f.hand is not None:
             self.last_right = now
-            f.ratio = ratio(f.hand)
+            f.ratio = self.intent.measure_pinch(f.hand)
             self.pinched = f.pinch = (
                 f.ratio < thresholds["pinch_off" if self.pinched else "pinch_on"]
             )

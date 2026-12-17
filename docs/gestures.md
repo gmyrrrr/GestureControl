@@ -19,7 +19,7 @@ Tracking uses recent palm positions to correct brief hand label changes. When tr
 
 ## Pause and resume
 
-Hold up only your **right pinky** for 0.65 seconds. Look for **PAUSED** in the main window or preview. Lower it for at least 0.22 seconds and repeat to resume. **P** also toggles pause with the window focused. Tracking stays live. Mode selection, clicks, scrolling, drawing and clap-to-quit are ignored while paused. Existing external apps continue running. A pause ends an active stroke and preserves the canvas.
+Hold up only your **right pinky** for 0.65 seconds. Look for **PAUSED** in the main window or preview. Lower it visibly for 0.18 seconds, then repeat the hold to resume. When **RESUMING** appears, switch to your normal pose and keep it steady for 0.18 seconds. The pointer starts from this new position. If you remove your hand entirely, allow 0.65 seconds out of view. **P** also toggles pause with the window focused. Tracking stays live. Mode selection, clicks, scrolling, drawing and clap-to-quit are ignored while paused. Existing external apps continue running. A pause ends an active stroke and preserves the canvas.
 
 ## Quit from any active mode
 

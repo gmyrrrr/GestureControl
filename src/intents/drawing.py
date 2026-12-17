@@ -36,6 +36,19 @@ class Drawing(Intent):
         return self.cfg["drawing"]
 
     @property
+    def pinch_settings(self):
+        return self.settings
+
+    def measure_pinch(self, hand):
+        """Reject a folded index or fingertips overlapping only in the image plane."""
+        scale = max(np.linalg.norm(hand[0] - hand[9]), 1e-6)
+        if np.linalg.norm(hand[8] - hand[0]) < self.settings["min_reach"] * scale:
+            return float("inf")
+        if abs(hand[4, 2] - hand[8, 2]) > self.settings["depth_limit"] * scale:
+            return float("inf")
+        return float(np.linalg.norm(hand[4, :2] - hand[8, :2]) / scale)
+
+    @property
     def ink(self):
         palette = self.settings["colors_bgr"]
         return tuple(palette[self.color % len(palette)])

@@ -2,8 +2,16 @@
 
 import numpy as np
 
+from ..hand_tracking import pinch_ratio
+
 
 class Intent:
+    measure_pinch = staticmethod(pinch_ratio)
+
+    @property
+    def pinch_settings(self):
+        return self.cfg["tracking"]
+
     system = False
     detail = ""
 
@@ -12,6 +20,7 @@ class Intent:
         self.reset()
 
     def reset(self):
+        """Discard input history while preserving the user’s work."""
         self.started = {}
         self.sent = {}
         self.path = []

@@ -3,6 +3,7 @@
 import cv2
 import numpy as np
 
+from ..hand_tracking import finger_pose
 from .base import Intent
 
 
@@ -11,6 +12,8 @@ class Mouse(Intent):
 
     def reset(self):
         super().reset()
+        self.filtered = self.previous = self.palm_offset = None
+        self.two_since = self.tab_time = self.lost_since = None
         self.fingers = []
         self.axis = None
         self.last = None
@@ -20,6 +23,12 @@ class Mouse(Intent):
         self.boost = False
         self.detail = "Raise your index finger to center"
         self.interrupted = False
+
+    def refine_pose(self, frame):
+        if frame.pose in ("1000", "0100"):
+            relaxed = finger_pose(frame.hand, self.cfg["mouse"]["scroll_cosine"])
+            if relaxed == "1100":
+                frame.pose = relaxed
 
     def pause(self, now):
         # Never move the pointer based on an extrapolated position.

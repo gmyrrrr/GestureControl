@@ -47,7 +47,10 @@ def load(path=CONFIG):
     clap = cfg["clap"]
     if not (
         0 < cfg["pause"]["hold"]
-        and cfg["pause"]["release"] > 0
+        and 0
+        < cfg["pause"]["release"]
+        <= cfg["pause"]["max_frame_gap"]
+        < cfg["pause"]["hold"]
         and len(cfg["pause"]["pose"]) == 4
         and set(cfg["pause"]["pose"]) <= {"0", "1"}
         and -1 < m["scroll_cosine"] < 0
