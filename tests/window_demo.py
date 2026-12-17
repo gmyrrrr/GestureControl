@@ -49,4 +49,16 @@ frame = ctrl.step({}, image.shape, 2)
 view.show(image, frame, 30)
 root.update()
 assert not view.access.winfo_ismapped()
+ctrl.mac.shazam_available.return_value = False
+ctrl.key("r", image.shape)
+ctrl.key("4", image.shape)
+frame = ctrl.step({}, image.shape, 3)
+view.show(image, frame, 30)
+root.update()
+assert not view.retry.winfo_ismapped()
+assert any(
+    "Not installed" in view.canvas.itemcget(item, "text")
+    for item in view.canvas.find_all()
+    if view.canvas.type(item) == "text"
+)
 root.destroy()

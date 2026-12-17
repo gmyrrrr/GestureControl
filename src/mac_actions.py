@@ -141,6 +141,39 @@ class Mac:
         gui.hotkey(*cfg["shortcut"])
         return "Voice shortcut sent to Codex"
 
+    @staticmethod
+    def shazam_paths(cfg):
+        folder = Path(cfg["folder"]).expanduser()
+        exe = Path(cfg["python"]).expanduser()
+        script = Path(cfg["script"]).expanduser()
+        if not exe.is_absolute():
+            exe = folder / exe
+        if not script.is_absolute():
+            script = folder / script
+        return folder, exe, script
+
+    @classmethod
+    def shazam_available(cls, cfg):
+        """Check the external environment without running code or opening audio."""
+        folder, exe, script = cls.shazam_paths(cfg)
+        if not (
+            folder.is_dir()
+            and exe.is_file()
+            and os.access(exe, os.X_OK)
+            and script.is_file()
+            and os.access(script, os.R_OK)
+        ):
+            return False
+        prefix = exe.parent.parent
+        if script.name != "karaoke.py" or not (prefix / "pyvenv.cfg").is_file():
+            # A custom launcher may use its own dependency layout.
+            return True
+        return any(
+            (site / "shazamio" / "__init__.py").is_file()
+            and (site / "sounddevice.py").is_file()
+            for site in prefix.glob("lib/python*/site-packages")
+        )
+
     def restart_shazam(self, cfg):
         # Only restart the process that this app launched.
         if self.proc is None or self.proc.poll() is not None:
@@ -155,15 +188,9 @@ class Mac:
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             return "Requested Shazam shutdown"
-        folder = Path(cfg["folder"]).expanduser()
-        exe = Path(cfg["python"]).expanduser()
-        script = Path(cfg["script"]).expanduser()
-        if not exe.is_absolute():
-            exe = folder / exe
-        if not script.is_absolute():
-            script = folder / script
-        if not exe.is_file() or not script.is_file():
-            raise FileNotFoundError(f"Check Shazam paths: {exe}, {script}")
+        folder, exe, script = self.shazam_paths(cfg)
+        if not self.shazam_available(cfg):
+            return "Shazam unavailable · check installation and press R"
         env = os.environ.copy()
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "")
         command = [str(exe), "-u", str(script)]

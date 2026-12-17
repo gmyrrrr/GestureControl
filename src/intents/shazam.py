@@ -6,6 +6,9 @@ from .base import Intent
 class Shazam(Intent):
     system = True
 
+    def available(self):
+        return self.mac.shazam_available(self.cfg["shazam"])
+
     def update(self, f):
         retry = self.trigger("retry", f)
         toggle = self.trigger("shazam", f)

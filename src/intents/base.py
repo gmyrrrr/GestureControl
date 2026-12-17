@@ -27,6 +27,10 @@ class Intent:
         self.swipe_fraction = 0.0
         self.latched = set()
 
+    def available(self):
+        """Report whether this mode can be selected at startup or on reload."""
+        return True
+
     def enter(self):
         pass
 

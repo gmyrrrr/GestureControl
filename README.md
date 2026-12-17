@@ -63,6 +63,21 @@ cd "$HOME/GestureControl"
 .venv/bin/python gesture_control.py
 ```
 
+## Optional music recognition
+
+Mode **4** stays disabled until you install [Karaoke Live](https://github.com/gmyrrrr/Shazam). The other modes work independently. To install it in the default location, run this once in a new Terminal window.
+
+```sh
+mkdir -p "$HOME/Documents/Projects"
+cd "$HOME/Documents/Projects"
+git clone https://github.com/gmyrrrr/Shazam.git
+cd Shazam
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+If you already have the project, skip cloning and use your existing folder. Set `shazam.folder` in [settings](config/gestures.json) if you chose a different location. Return to Gesture Studio, press **R**, then **4** and **K**. This starts microphone capture and online song recognition. Press **K** again to stop. Pausing gestures leaves the karaoke process running.
+
 ## Troubleshooting
 
 | Symptom | What to try |

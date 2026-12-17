@@ -31,7 +31,8 @@ class Controller:
         self.toggle = PauseGesture()
         self.quit_requested = False
         self.home_request = 0
-        self.mode = cfg["start"]
+        self.refresh_modes()
+        self.mode = self.fallback_mode(cfg["start"])
         self.feedback = "Ready"
         self.stop()
         self.enable_mode()
@@ -39,6 +40,19 @@ class Controller:
     @property
     def intent(self):
         return self.intents[self.mode]
+
+    def refresh_modes(self):
+        # Snapshots only copy the active intent, so keep menu availability separately.
+        self.disabled = frozenset(
+            key for key, intent in self.intents.items() if not intent.available()
+        )
+
+    def fallback_mode(self, mode):
+        if mode not in self.disabled:
+            return mode
+        return next(
+            key for key, intent in self.intents.items() if isinstance(intent, Mouse)
+        )
 
     def enable_mode(self):
         if self.paused:
@@ -78,6 +92,10 @@ class Controller:
         self.state = State.ACTIVE
 
     def select(self, mode):
+        if mode in self.disabled:
+            title = self.cfg["modes"][mode]["title"]
+            self.feedback = f"{title} unavailable · install and press R"
+            return
         if self.away and not isinstance(self.intents[mode], Mouse):
             return
         self.stop()
@@ -140,8 +158,10 @@ class Controller:
             drawing.color %= len(cfg["drawing"]["colors_bgr"])
             for intent in self.intents.values():
                 intent.cfg = cfg
-            self.select(self.mode)
-            self.feedback = "Settings reloaded"
+            self.refresh_modes()
+            self.select(self.fallback_mode(self.mode))
+            if not self.access_pending:
+                self.feedback = "Settings reloaded"
         else:
             self.feedback = (
                 self.intent.key(key, self.armed, ROOT, shape) or self.feedback
@@ -171,6 +191,8 @@ class Controller:
             open_hand = finger_pose(p, nav["open_cosine"]) == "1111"
             pose = "1111" if open_hand else f.left_pose
             for mode, rule in self.cfg["modes"].items():
+                if mode in self.disabled:
+                    continue
                 if rule.get("alternate") == pose or (
                     matches(rule, pose, False, 1) and rule.get("thumb", thumb) == thumb
                 ):

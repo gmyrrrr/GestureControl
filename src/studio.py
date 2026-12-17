@@ -190,6 +190,14 @@ class Studio:
             )
         row(440, f"LEFT HAND ONLY   ·   {nav['select_hold']} s", 14, GOLD, True)
         for i, (key, rule) in enumerate(modes.items()):
+            if key in ctrl.disabled:
+                row(
+                    467 + i * 25,
+                    f"{key}   {rule['title']}   ·   Not installed",
+                    15,
+                    MUTED,
+                )
+                continue
             color = GOLD if ctrl.candidate == key else MINT if key == ctrl.mode else INK
             row(
                 467 + i * 25,

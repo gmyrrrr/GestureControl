@@ -73,6 +73,8 @@ Fold your middle, ring and little fingers. Vary the distance between your thumb 
 
 ## Shazam
 
+This optional mode requires [Karaoke Live](https://github.com/gmyrrrr/Shazam). Follow the [installation steps](../README.md#optional-music-recognition). At startup and on **R**, Gesture Studio checks the script and executable. For the standard virtual environment it also looks for ShazamIO and sounddevice. Custom launchers manage their own dependencies. If the mode shows **Not installed**, key **4** and its selection gesture leave the current mode unchanged.
+
 - **Start or stop** by raising your right index and little fingers for 0.55 seconds or pressing **K**. Release before repeating.
 - **Restart recognition** by showing your open right palm for 0.7 seconds, pressing **J** or clicking **Restart recognition**. This restarts the process launched by Gesture Studio and resets the song and timing offset. If that process is stopped, the command starts it. Separately launched instances are unaffected.
 - The **Reset** button in Karaoke Live only resets the lyrics timing offset.
