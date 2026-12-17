@@ -1,10 +1,14 @@
+"""Gère les deux pinceaux, la gomme, les couleurs, l’historique et l’export PNG."""
+
+from dataclasses import dataclass
 from datetime import datetime
+
 import cv2
 import numpy as np
-from hand_tracking import clamp
+
+from ..hand_tracking import clamp
 from .base import Intent
 from .shapes import snap
-from dataclasses import dataclass
 
 
 @dataclass
@@ -22,17 +26,17 @@ class Drawing(Intent):
         self.strokes = []
         self.cleared = None
         self.color = 0
-        self.white = cfg['drawing']['background'] == 'white'
+        self.white = cfg["drawing"]["background"] == "white"
         self.layer = None
         super().__init__(cfg, mac)
 
     @property
     def settings(self):
-        return self.cfg['drawing']
+        return self.cfg["drawing"]
 
     @property
     def ink(self):
-        palette = self.settings['colors_bgr']
+        palette = self.settings["colors_bgr"]
         return tuple(palette[self.color % len(palette)])
 
     @property
@@ -46,19 +50,24 @@ class Drawing(Intent):
 
     def update(self, f):
         c = self.settings
-        if 'color' not in f.active:
+        if "color" not in f.active:
             self.changed = False
-        if self.held('color', f, self.cfg['bindings']['color']['hold']) and not self.changed:
+        if (
+            self.held("color", f, self.cfg["bindings"]["color"]["hold"])
+            and not self.changed
+        ):
             self.changed = True
-            self.color = (self.color + 1) % len(c['colors_bgr'])
-        erase = self.held('erase', f, c['erase_hold'])
-        message = self.swipe(f, 'clear', self.clear)
+            self.color = (self.color + 1) % len(c["colors_bgr"])
+        erase = self.held("erase", f, c["erase_hold"])
+        message = self.swipe(f, "clear", self.clear)
         if message:
             return message
-        ink = (self.ink, c['width'])
-        right = (None, c['eraser_width']) if erase else ink if 'draw' in f.active else None
-        self.trace('right', f.hand, right, f.now)
-        self.trace('left', f.left, ink if f.left_draw else None, f.now)
+        ink = (self.ink, c["width"])
+        right = (
+            (None, c["eraser_width"]) if erase else ink if "draw" in f.active else None
+        )
+        self.trace("right", f.hand, right, f.now)
+        self.trace("left", f.left, ink if f.left_draw else None, f.now)
 
     def clear(self, direction=None):
         self.pens.clear()
@@ -80,9 +89,9 @@ class Drawing(Intent):
             self.strokes.append((kind, pen.points))
         if pen.snapped:
             return
-        if np.linalg.norm(raw-pen.anchor) > c['still_px']:
+        if np.linalg.norm(raw - pen.anchor) > c["still_px"]:
             pen.anchor, pen.since = raw, now
-        elif kind[0] is not None and now-pen.since >= c['shape_hold']:
+        elif kind[0] is not None and now - pen.since >= c["shape_hold"]:
             fitted = snap(pen.points, c)
             pen.since = now
             if fitted:
@@ -90,7 +99,7 @@ class Drawing(Intent):
                 pen.snapped = True
                 self.layer = None
                 return
-        pen.point = pen.point + self.cfg['tracking']['smoothing'] * (raw-pen.point)
+        pen.point = pen.point + self.cfg["tracking"]["smoothing"] * (raw - pen.point)
         xy = tuple(map(int, pen.point))
         pts = pen.points
         if not pts or pts[-1] != xy:
@@ -109,38 +118,49 @@ class Drawing(Intent):
             self.mask = np.zeros(image.shape[:2], np.uint8)
             for kind, pts in self.strokes:
                 for i, point in enumerate(pts):
-                    self.segment(kind, pts[max(0, i-1)], point)
+                    self.segment(kind, pts[max(0, i - 1)], point)
         base = np.full_like(image, 255) if export or self.white else image
-        # The antialiased ink layer already contains premultiplied colour.
-        result = cv2.add(cv2.multiply(base, cv2.cvtColor(255-self.mask, cv2.COLOR_GRAY2BGR),
-                                     scale=1/255), self.layer)
+        # La couleur du trait tient déjà compte de la transparence des bords.
+        result = cv2.add(
+            cv2.multiply(
+                base, cv2.cvtColor(255 - self.mask, cv2.COLOR_GRAY2BGR), scale=1 / 255
+            ),
+            self.layer,
+        )
         if not export:
             for pen in self.pens.values():
-                cv2.circle(result, tuple(map(int, pen.point)), max(4, pen.kind[1]//2),
-                           pen.kind[0] or (80, 80, 255), 2)
+                cv2.circle(
+                    result,
+                    tuple(map(int, pen.point)),
+                    max(4, pen.kind[1] // 2),
+                    pen.kind[0] or (80, 80, 255),
+                    2,
+                )
         return result
 
     def key(self, key, armed, root, shape):
-        keys, c = self.cfg['keys'], self.settings
+        keys, c = self.cfg["keys"], self.settings
         self.reset()
-        if key in keys['colors']:
-            self.color = keys['colors'].index(key) % len(c['colors_bgr'])
-        elif key in keys['increase'] + keys['decrease']:
-            c['width'] = clamp(c['width'] + (1 if key in keys['increase'] else -1), 1, c['max_width'])
-        elif key == keys['undo'] and self.strokes:
+        if key in keys["colors"]:
+            self.color = keys["colors"].index(key) % len(c["colors_bgr"])
+        elif key in keys["increase"] + keys["decrease"]:
+            c["width"] = clamp(
+                c["width"] + (1 if key in keys["increase"] else -1), 1, c["max_width"]
+            )
+        elif key == keys["undo"] and self.strokes:
             self.strokes.pop()
             self.layer = None
-        elif key == keys['undo'] and self.cleared:
+        elif key == keys["undo"] and self.cleared:
             self.strokes, self.cleared = self.cleared, None
             self.layer = None
-        elif key == keys['clear']:
+        elif key == keys["clear"]:
             return self.clear()
-        elif key == keys['background']:
+        elif key == keys["background"]:
             self.white = not self.white
-        elif key == keys['save']:
-            folder = root/'drawings'
+        elif key == keys["save"]:
+            folder = root / "drawings"
             folder.mkdir(exist_ok=True)
-            path = folder/datetime.now().strftime('drawing_%Y%m%d_%H%M%S_%f.png')
+            path = folder / datetime.now().strftime("drawing_%Y%m%d_%H%M%S_%f.png")
             if not cv2.imwrite(str(path), self.render(np.zeros(shape, np.uint8), True)):
-                raise OSError('Échec export PNG')
+                raise OSError("Échec export PNG")
             return path.name

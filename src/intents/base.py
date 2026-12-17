@@ -1,3 +1,6 @@
+"""Fournit aux modes les temporisations, les gestes maintenus et les balayages."""
+
+
 class Intent:
     system = False
     detail = ""
@@ -18,7 +21,7 @@ class Intent:
     def trigger(self, name, frame):
         if name not in frame.active:
             self.latched.discard(name)
-        held = self.held(name, frame, self.cfg['bindings'][name]['hold'])
+        held = self.held(name, frame, self.cfg["bindings"][name]["hold"])
         if held and name not in self.latched:
             self.latched.add(name)
             return True
@@ -31,30 +34,32 @@ class Intent:
         return frame.now - self.started.setdefault(name, frame.now) >= seconds
 
     def ready(self, name, now, interval):
-        if now - self.sent.get(name, float('-inf')) < interval:
+        if now - self.sent.get(name, float("-inf")) < interval:
             return False
         self.sent[name] = now
         return True
 
     def swipe(self, f, name, send):
-        t = self.cfg['tracking']
-        rule = self.cfg['bindings'][name]
+        t = self.cfg["tracking"]
+        rule = self.cfg["bindings"][name]
         if name not in f.active:
-            if self.path and f.now-self.path[-1][0] > t['swipe_gap']:
+            if self.path and f.now - self.path[-1][0] > t["swipe_gap"]:
                 self.path.clear()
             return
-        # Track palm centre over a rolling window, even after a stationary pause.
-        x, y = f.hand[[0,5,9,13,17], :2].mean(axis=0) / f.width
-        window = rule.get('seconds', t['swipe_seconds'])
-        self.path = [p for p in self.path if f.now-p[0] <= window]
+        # La fenêtre glissante permet de commencer le balayage après une pause.
+        x, y = f.hand[[0, 5, 9, 13, 17], :2].mean(axis=0) / f.width
+        window = rule.get("seconds", t["swipe_seconds"])
+        self.path = [p for p in self.path if f.now - p[0] <= window]
         self.path.append((f.now, x, y))
-        _, a, b = max(self.path, key=lambda p: abs(x-p[1]))
-        dx = x-a
-        if abs(dx) >= rule.get('distance', t['swipe_distance']) and abs(dx) > abs(y-b):
+        _, a, b = max(self.path, key=lambda p: abs(x - p[1]))
+        dx = x - a
+        if abs(dx) >= rule.get("distance", t["swipe_distance"]) and abs(dx) > abs(
+            y - b
+        ):
             self.path.clear()
-            if self.ready(name, f.now, self.cfg['mouse']['swipe_cooldown']):
+            if self.ready(name, f.now, self.cfg["mouse"]["swipe_cooldown"]):
                 if self.system and not f.armed:
-                    return 'Balayage détecté · vérifier Accessibilité'
+                    return "Balayage détecté · vérifier Accessibilité"
                 return send(dx)
 
     def render(self, image):

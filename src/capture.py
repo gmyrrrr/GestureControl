@@ -1,0 +1,92 @@
+"""Lit la caméra, traite chaque image et envoie la plus récente à la fenêtre sans attendre son affichage."""
+
+import logging
+import time
+from copy import copy
+from queue import Empty
+
+import cv2
+
+from .hand_tracking import Tracker, skeleton
+from .paths import MODELS
+
+logger = logging.getLogger(__name__)
+
+
+def publish(frames, item):
+    # La caméra continue même si la fenêtre est masquée ou réduite.
+    try:
+        frames.get_nowait()
+    except Empty:
+        pass
+    frames.put_nowait(item)
+
+
+def process(ctrl, image, hands, now, keys):
+    while not keys.empty():
+        ctrl.key(keys.get_nowait(), image.shape)
+    frame = ctrl.step(hands, image.shape, now)
+    ctrl.feedback = ctrl.mac.poll() or ctrl.feedback
+    output = ctrl.intent.render(image)
+    for hand in hands.values():
+        skeleton(output, hand)
+    # La fenêtre reçoit le mode et les indicateurs correspondant à cette image.
+    snapshot = copy(ctrl)
+    snapshot.intents = {ctrl.mode: copy(ctrl.intent)}
+    return output, frame, snapshot
+
+
+def capture(ctrl, frames, keys, done):
+    import objc
+
+    camera = ctrl.cfg["camera"]
+    while not done.is_set():
+        cap = tracker = None
+        try:
+            cap = cv2.VideoCapture(camera["index"])
+            if not cap.isOpened():
+                raise RuntimeError(
+                    "Caméra inaccessible · vérifier les autorisations macOS"
+                )
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, camera["width"])
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, camera["height"])
+            MODELS.mkdir(exist_ok=True)
+            tracker = Tracker(MODELS, camera["confidence"])
+            failures = 0
+            previous, fps = time.monotonic(), 0.0
+            while not done.is_set():
+                ok, image = cap.read()
+                if not ok or image is None:
+                    failures += 1
+                    if failures >= camera["read_failures"]:
+                        raise RuntimeError("Caméra interrompue")
+                    done.wait(0.04)
+                    continue
+                failures = 0
+                image = cv2.flip(image, 1)
+                hands = tracker.detect(image)
+                now = time.monotonic()
+                fps = 0.9 * fps + 0.1 / max(0.001, now - previous)
+                previous = now
+                with objc.autorelease_pool():
+                    try:
+                        output, frame, state = process(ctrl, image, hands, now, keys)
+                        publish(frames, (output, frame, state, fps))
+                    except Exception as error:
+                        logger.exception("Commande")
+                        ctrl.stop()
+                        ctrl.feedback = "Erreur · " + str(error)[:95]
+                        publish(frames, error)
+        except Exception as error:
+            logger.exception("Capture")
+            enabled = ctrl.armed
+            ctrl.stop()
+            ctrl.armed = enabled
+            ctrl.feedback = "Suivi réinitialisé"
+            publish(frames, error)
+        finally:
+            if cap is not None:
+                cap.release()
+            if tracker is not None:
+                tracker.close()
+        done.wait(camera["retry_seconds"])

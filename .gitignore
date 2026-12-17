@@ -6,3 +6,5 @@ __pycache__/
 .env
 hand_landmarker.task
 drawings/
+models/*.part
+.ruff_cache/

@@ -1,0 +1,143 @@
+"""Pilote le curseur et distingue les gestes de clic, de défilement, d’onglet et de bureau."""
+
+import cv2
+import numpy as np
+
+from .base import Intent
+
+
+class Mouse(Intent):
+    system = True
+
+    def reset(self):
+        super().reset()
+        self.fingers = []
+        self.axis = None
+        self.last = None
+        self.thumb = None
+        self.pressed = False
+        self.center = None
+        self.boost = False
+        self.detail = "Lever l’index pour centrer"
+
+    def two_fingers(self, f):
+        c, t = self.cfg["mouse"], self.cfg["tracking"]
+        point = f.hand[[8, 12], :2].mean(axis=0)
+        if not self.fingers:
+            self.two_since = f.now
+        self.fingers = [
+            (time, pos)
+            for time, pos in self.fingers
+            if f.now - time <= t["swipe_seconds"]
+        ]
+        self.fingers.append((f.now, point))
+        dx, dy = point - self.fingers[0][1]
+        if self.axis == "tabs":
+            return
+        # On laisse le temps de changer d’onglet avant de déclencher le défilement.
+        if (
+            self.axis is None
+            and "tabs" in f.active
+            and abs(dx) >= t["swipe_distance"] * f.width
+            and abs(dx) > c["axis_ratio"] * abs(dy)
+        ):
+            self.axis = "tabs"
+            if self.ready("tabs", f.now, c["swipe_cooldown"]):
+                return self.mac.tabs(dx, c)
+            return
+        offset = point[1] / f.height - 0.5
+        if abs(offset) <= c["scroll_deadzone"]:
+            self.axis = None
+            return
+        if "scroll" in f.active and f.now - self.two_since >= c["scroll_delay"]:
+            self.axis = "scroll"
+            self.detail = "Défilement ↓" if offset < 0 else "Défilement ↑"
+            if self.ready("scroll", f.now, c["scroll_interval"]):
+                return self.mac.scroll(
+                    -c["scroll_steps"] if offset < 0 else c["scroll_steps"]
+                )
+
+    def follow(self, f, gui, dt):
+        c = self.cfg["mouse"]
+        tip = f.hand[8, :2].copy()
+        if self.center is None:
+            self.center = self.previous = tip
+            self.radius = min(f.width, f.height) * c["radius"]
+            return
+        offset = tip - self.center
+        distance = np.linalg.norm(offset)
+        strength = np.clip(distance / self.radius - 1, 0.0, 1.0)
+        self.boost = strength > 0
+        self.detail = (
+            "Accélération" if self.boost else "Suivi · pouce écarté pour cliquer"
+        )
+        # Au déplacement du doigt, on ajoute une vitesse proportionnelle au dépassement du cercle.
+        delta = tip - self.previous
+        size = np.asarray(gui.size())
+        motion = np.zeros(2)
+        if np.linalg.norm(delta) >= c["jitter_px"]:
+            motion = delta * c["gain"] * size[0] / f.width
+            self.previous = tip
+        if self.boost:
+            motion += offset / distance * strength * c["speed"] * dt
+        if motion.any():
+            target = np.array(gui.position()) + motion
+            self.mac.move(tuple(map(int, np.clip(target.round(), 2, size - 3))))
+
+    def render(self, image):
+        if self.center is not None:
+            center = tuple(map(int, self.center))
+            color = (70, 185, 255) if self.boost else (170, 245, 95)
+            cv2.circle(image, center, round(self.radius), color, 2, cv2.LINE_AA)
+            cv2.circle(image, center, 3, color, -1)
+            cv2.line(
+                image, center, tuple(map(int, self.previous)), color, 1, cv2.LINE_AA
+            )
+        return image
+
+    def update(self, f):
+        c = self.cfg["mouse"]
+        message = self.swipe(f, "desktop", self.mac.desktop)
+        if not f.armed:
+            return message
+        two = bool({"tabs", "scroll"} & f.active)
+        if not two:
+            self.fingers.clear()
+            self.axis = None
+        if "pointer" not in f.active:
+            self.last = self.thumb = self.center = None
+            self.boost = False
+            self.pressed = False
+            self.detail = "Curseur arrêté"
+            if two:
+                self.path.clear()
+                return self.two_fingers(f)
+            return message
+
+        p = f.hand
+        palm = max(np.linalg.norm(p[0] - p[9]), 1e-6)
+        spread = np.linalg.norm(p[4] - p[5]) / palm
+        if self.thumb is None:
+            self.thumb = spread
+        self.thumb = min(self.thumb, spread)
+        delta = spread - self.thumb
+        dt = min(0.08, f.now - self.last) if self.last is not None else 0
+        self.last = f.now
+        gui = self.mac.ready()
+        if self.pressed and delta <= c["thumb_release"]:
+            self.pressed = False
+            self.center = None
+            self.boost = False
+        if delta >= c["thumb_click"] and not self.pressed:
+            self.pressed = True
+            if self.ready("click", f.now, c["click_interval"]):
+                self.detail = "Clic · ramener le pouce"
+                return self.mac.click_at(tuple(gui.position()))
+        if self.pressed or delta > c["thumb_release"]:
+            return
+
+        self.follow(f, gui, dt)
+
+    def key(self, key, armed, root, shape):
+        if armed and key == self.cfg["keys"]["test"]:
+            return self.mac.test_mouse()
