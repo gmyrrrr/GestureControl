@@ -8,6 +8,3 @@ hand_landmarker.task
 drawings/
 models/*.part
 .ruff_cache/
-
-# Local launcher for legacy shortcuts
-/gesture_control.py
