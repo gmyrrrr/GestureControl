@@ -29,8 +29,11 @@ def process(ctrl, image, hands, now, keys):
     frame = ctrl.step(hands, image.shape, now)
     ctrl.feedback = ctrl.mac.poll() or ctrl.feedback
     output = ctrl.intent.render(image)
+    frame.camera = image
     for hand in hands.values():
         skeleton(output, hand)
+        if image is not output:
+            skeleton(image, hand)
     # La fenêtre reçoit le mode et les indicateurs correspondant à cette image.
     snapshot = copy(ctrl)
     snapshot.intents = {ctrl.mode: copy(ctrl.intent)}

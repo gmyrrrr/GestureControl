@@ -6,6 +6,7 @@ import cv2
 from PIL import Image, ImageTk
 
 from .intents.drawing import Drawing
+from .intents.mouse import Mouse
 from .intents.shazam import Shazam
 from .intents.volume import Volume
 
@@ -139,6 +140,10 @@ class Studio:
                 14,
                 MUTED,
             )
+        if isinstance(intent, Mouse):
+            bar(x, 151 * unit, side - 42, abs(intent.swipe_fraction), GOLD)
+            row(363, "Paume → bureau gauche", 14, MUTED)
+            row(389, "Paume ← bureau droit", 14, MUTED)
         if isinstance(intent, Volume):
             bar(x, 146 * unit, side - 42, (intent.target or 0) / 100)
             bar(x, 160 * unit, side - 42, (intent.actual or 0) / 100, GOLD)

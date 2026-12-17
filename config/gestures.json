@@ -79,17 +79,26 @@
     "eraser_width": 30,
     "max_width": 35,
     "erase_hold": 0.18,
-    "shape_hold": 0.6,
-    "still_px": 9,
+    "shape_hold": 0.48,
+    "still_px": 12,
     "min_shape": 35,
     "line_error": 0.09,
-    "circle_error": 0.2,
+    "circle_error": 0.245,
     "pinch_on": 0.235,
     "pinch_off": 0.36,
     "depth_limit": 0.32,
     "confirm_frames": 2,
-    "bridge_ratio": 0.55,
-    "min_reach": 1.1
+    "bridge_ratio": 0.88,
+    "min_reach": 1.1,
+    "eraser_min": 12,
+    "eraser_max": 155,
+    "eraser_span": [
+      0.22,
+      1.35
+    ],
+    "circle_turns": 0.82,
+    "circle_gap": 1.1,
+    "occlusion_seconds": 0.32
   },
   "shazam": {
     "folder": "~/Documents/Projects/Shazam",
@@ -117,8 +126,11 @@
     },
     "desktop": {
       "mode": "1",
-      "pose": "1111",
-      "description": "Paume ↔ changer de bureau"
+      "pose": "111*",
+      "description": "Paume → bureau gauche, ← droit",
+      "distance": 0.095,
+      "seconds": 0.65,
+      "invert": true
     },
     "shazam": {
       "mode": "4",
@@ -129,7 +141,7 @@
     "cube": {
       "mode": "5",
       "hands": 2,
-      "description": "Deux mains · tourner et zoomer"
+      "description": "Deux mains · zoom, + / − pour amplifier"
     },
     "draw": {
       "mode": "2",
@@ -140,7 +152,7 @@
     "erase": {
       "mode": "2",
       "pose": "1100",
-      "description": "Index + majeur · gommer",
+      "description": "Gomme · écart pouce-index gauche = taille",
       "pinch": false
     },
     "tabs": {
@@ -183,11 +195,14 @@
       "description": "Paume droite · relancer l’écoute"
     }
   },
-  "start": "2",
+  "start": "1",
   "window": {
     "width": 0.88,
     "height": 0.82,
-    "refresh_ms": 12
+    "refresh_ms": 12,
+    "maximize": true,
+    "preview": true,
+    "preview_width": 318
   },
   "navigation": {
     "select_hold": 0.65,
@@ -240,11 +255,11 @@
   "cube": {
     "scale": 1.5,
     "minimum": 65,
-    "maximum": 600,
     "yaw": 5,
     "pitch": 4,
     "double_seconds": 0.72,
-    "min_seconds": 0.16
+    "min_seconds": 0.16,
+    "zoom_factor": 1.25
   },
   "keys": {
     "test": "t",

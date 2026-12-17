@@ -6,7 +6,7 @@ from datetime import datetime
 import cv2
 import numpy as np
 
-from ..hand_tracking import clamp
+from ..hand_tracking import clamp, pinch_ratio
 from .base import Intent
 from .shapes import snap
 
@@ -41,6 +41,8 @@ class Drawing(Intent):
 
     @property
     def detail(self):
+        if self.erasing:
+            return f"Gomme · {self.settings['eraser_width']} px"
         return f"{len(self.strokes)} traits   ·   {self.settings['width']} px"
 
     def reset(self):
@@ -49,6 +51,8 @@ class Drawing(Intent):
         self.pending = {}
         self.missing = {}
         self.changed = False
+        self.erasing = False
+        self.left_locked = False
 
     def update(self, f):
         c = self.settings
@@ -61,6 +65,24 @@ class Drawing(Intent):
             self.changed = True
             self.color = (self.color + 1) % len(c["colors_bgr"])
         erase = self.held("erase", f, c["erase_hold"])
+        self.erasing = "erase" in f.active
+        if self.erasing:
+            # Réserver la main gauche dès la pose, avant le délai de la gomme.
+            self.left_locked = True
+            if f.left is not None:
+                lo, hi = c["eraser_span"]
+                size = np.interp(
+                    pinch_ratio(f.left), [lo, hi], [c["eraser_min"], c["eraser_max"]]
+                )
+                c["eraser_width"] = round(size)
+        elif (
+            f.hand is not None
+            and f.left is not None
+            and not f.left_draw
+            or f.left is None
+            and not self.erasing
+        ):
+            self.left_locked = False
         message = self.swipe(f, "clear", self.clear)
         if message:
             return message
@@ -69,7 +91,12 @@ class Drawing(Intent):
             (None, c["eraser_width"]) if erase else ink if "draw" in f.active else None
         )
         self.trace("right", f.hand, right, f.now)
-        self.trace("left", f.left, ink if f.left_draw else None, f.now)
+        if self.left_locked:
+            self.pens.pop("left", None)
+            self.pending.pop("left", None)
+            self.missing.pop("left", None)
+        else:
+            self.trace("left", f.left, ink if f.left_draw else None, f.now)
 
     def clear(self, direction=None):
         self.pending.clear()
@@ -84,7 +111,13 @@ class Drawing(Intent):
     def trace(self, side, hand, kind, now):
         c = self.settings
         pen = self.pens.get(side)
-        grace = self.cfg["tracking"]["grace"]
+        grace = c["occlusion_seconds"]
+        # Une profondeur incertaine pendant une rotation ne doit pas lever
+        # immédiatement un stylo déjà actif. Une ouverture nette le lève.
+        if hand is not None and pen and pen.kind[0] is not None and kind is None:
+            scale = max(1.0, np.linalg.norm(hand[0] - hand[9]))
+            if np.linalg.norm(hand[8, :2] - hand[4, :2]) < c["pinch_off"] * scale:
+                hand = None
         if (
             hand is None
             and pen is not None
@@ -119,6 +152,8 @@ class Drawing(Intent):
     def add_point(self, side, kind, raw, now):
         c = self.settings
         pen = self.pens.get(side)
+        if pen and pen.kind[0] is None and kind[0] is None:
+            pen.kind = kind
         if pen is None or pen.kind != kind:
             pen = self.pens[side] = Pen(kind, [], raw, raw, now)
             self.strokes.append((kind, pen.points))
@@ -136,6 +171,9 @@ class Drawing(Intent):
                 return
         pen.point = pen.point + self.cfg["tracking"]["smoothing"] * (raw - pen.point)
         xy = tuple(map(int, pen.point))
+        if kind[0] is None:
+            # Mémoriser le diamètre par point pour annuler le passage en une fois.
+            xy = (*xy, kind[1])
         pts = pen.points
         if not pts or pts[-1] != xy:
             if self.layer is not None:
@@ -144,6 +182,9 @@ class Drawing(Intent):
 
     def segment(self, kind, a, b):
         color, width = kind
+        if color is None:
+            width = b[2]
+            a, b = a[:2], b[:2]
         cv2.line(self.layer, a, b, color or (0, 0, 0), width, cv2.LINE_AA)
         cv2.line(self.mask, a, b, 255 if color else 0, width, cv2.LINE_AA)
 

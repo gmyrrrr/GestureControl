@@ -1,5 +1,7 @@
 """Fournit aux modes les temporisations, les gestes maintenus et les balayages."""
 
+import numpy as np
+
 
 class Intent:
     system = False
@@ -13,6 +15,7 @@ class Intent:
         self.started = {}
         self.sent = {}
         self.path = []
+        self.swipe_fraction = 0.0
         self.latched = set()
 
     def enter(self):
@@ -42,6 +45,7 @@ class Intent:
     def swipe(self, f, name, send):
         t = self.cfg["tracking"]
         rule = self.cfg["bindings"][name]
+        self.swipe_fraction = 0.0
         if name not in f.active:
             if self.path and f.now - self.path[-1][0] > t["swipe_gap"]:
                 self.path.clear()
@@ -53,6 +57,11 @@ class Intent:
         self.path.append((f.now, x, y))
         _, a, b = max(self.path, key=lambda p: abs(x - p[1]))
         dx = x - a
+        self.swipe_fraction = (
+            np.clip(dx / rule.get("distance", t["swipe_distance"]), -1.0, 1.0)
+            if abs(dx) > abs(y - b)
+            else 0.0
+        )
         if abs(dx) >= rule.get("distance", t["swipe_distance"]) and abs(dx) > abs(
             y - b
         ):
@@ -60,7 +69,7 @@ class Intent:
             if self.ready(name, f.now, self.cfg["mouse"]["swipe_cooldown"]):
                 if self.system and not f.armed:
                     return "Balayage détecté · vérifier Accessibilité"
-                return send(dx)
+                return send(-dx if rule.get("invert") else dx)
 
     def render(self, image):
         return image

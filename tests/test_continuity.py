@@ -16,6 +16,7 @@ class ContinuityTests(unittest.TestCase):
     def setUp(self):
         self.mac = Mock()
         self.ctrl = Controller(load(), self.mac)
+        self.ctrl.select("2")
         self.shape = (400, 640, 3)
 
     def show(self, t, pose, x=150, pinched=False):

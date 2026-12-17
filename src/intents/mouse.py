@@ -27,7 +27,8 @@ class Mouse(Intent):
             self.lost_since = now
         self.interrupted = True
         self.last = None
-        self.path.clear()
+        if self.path and now - self.path[-1][0] > self.cfg["tracking"]["swipe_gap"]:
+            self.path.clear()
         self.fingers.clear()
         self.axis = None
         self.detail = "Suivi en pause"

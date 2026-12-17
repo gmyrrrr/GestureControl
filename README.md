@@ -1,7 +1,7 @@
 # Gesture Studio
 
 Contrôle du Mac par webcam, dessin à deux mains et manipulation d’un cube 3D.
-Le suivi des mains est local. L’application démarre en mode dessin.
+Le suivi des mains est local. L’application démarre en mode souris, avec la fenêtre agrandie.
 
 **[Guide des gestes et des touches](docs/gestes.md)** · **[Réglages](config/gestures.json)** · **[Point d’entrée](gesture_control.py)**
 
@@ -30,7 +30,7 @@ Pour comprendre un clic, suis le parcours de la main droite.
 2. [capture.py](src/capture.py) lit une image. [hand_tracking.py](src/hand_tracking.py) repère les doigts. [continuity.py](src/continuity.py) suit les paumes entre deux images pour limiter les inversions gauche-droite.
 3. [controller.py](src/controller.py) attribue les rôles gauche et droite, identifie les gestes et transmet une observation `Frame` au mode actif.
 4. [mouse.py](src/intents/mouse.py) mesure l’écartement du pouce. Si le seuil est franchi, [mac_actions.py](src/mac_actions.py) envoie le clic au Mac.
-5. [studio.py](src/studio.py) affiche la dernière image et les indications. Le suivi peut continuer pendant que la fenêtre est masquée.
+5. [studio.py](src/studio.py) affiche la dernière image et les indications. Le suivi continue en arrière-plan. Sur un autre bureau, [preview.py](src/preview.py) affiche la caméra et les gestes dans un panneau macOS non interactif.
 
 La machine à états de [controller.py](src/controller.py) distingue trois situations. En `ACTIVE`, le mode traite les gestes. En `SELECTING`, la main gauche maintient un choix. En `LOCKED`, le choix a été validé et le même geste ne peut pas le déclencher en boucle.
 
@@ -54,7 +54,7 @@ Le [lanceur de karaoké](src/karaoke_launcher.py) charge le fichier externe `kar
 
 ## Réglages et fichiers locaux
 
-[config/gestures.json](config/gestures.json) associe chaque numéro à un mode dans `modes` et chaque action à un geste dans `bindings`. [settings.py](src/settings.py) vérifie ces valeurs. Appuie sur **R** pour les recharger. Redémarre pour la caméra et la taille initiale de la fenêtre.
+[config/gestures.json](config/gestures.json) associe chaque numéro à un mode dans `modes` et chaque action à un geste dans `bindings`. [settings.py](src/settings.py) vérifie ces valeurs. Appuie sur **R** pour les recharger. Redémarre pour la caméra, la taille initiale et les paramètres du panneau flottant.
 
 - Une pose décrit l’index, le majeur, l’annulaire et l’auriculaire, dans cet ordre. `1` signifie levé, `0` replié et `*` indifférent. Ainsi, `1100` correspond à l’index et au majeur levés.
 - `navigation.swap_hands` inverse les rôles si la caméra les attribue à l’envers.
@@ -78,12 +78,15 @@ Le [lanceur de karaoké](src/karaoke_launcher.py) charge le fichier externe `kar
 | `drawing.confirm_frames` | 2 | Nombre d’images nécessaires pour débuter un trait. |
 | `cube.double_seconds` | 0,72 s | Intervalle maximal entre les deux pinces. |
 
+Pour la gomme, `drawing.eraser_min` et `drawing.eraser_max` fixent le diamètre en pixels. `drawing.occlusion_seconds` limite la pause en cours de trait. Le sens des bureaux se règle avec `bindings.desktop.invert`. Désactive `window.maximize` pour conserver la taille de fenêtre choisie ou `window.preview` pour masquer la caméra hors du bureau principal.
+
 ## Vérifier les changements
 
 Les tests utilisent les mains simulées de [fixtures.py](tests/fixtures.py). Aucun ne demande l’accès à la webcam physique.
 
 | Commande | Ce qu’elle vérifie |
 |---|---|
-| `.venv/bin/python -m unittest discover -v` | [Modes et gestes](tests/test_studio.py), [suivi et relance](tests/test_continuity.py), [suivi en arrière-plan et reprise caméra](tests/test_background.py). |
+| `.venv/bin/python -m unittest discover -v` | [Modes et gestes](tests/test_studio.py), [bureaux et dessin](tests/test_workspace.py), [suivi et relance](tests/test_continuity.py), [suivi en arrière-plan et reprise caméra](tests/test_background.py). |
 | `.venv/bin/python -m tests.window_demo` | [Affichage des six modes](tests/window_demo.py) dans deux tailles de fenêtre. |
 | `.venv/bin/python -m tests.startup_demo` | [Démarrage complet](tests/startup_demo.py) de Tk et MediaPipe sur des images simulées. |
+| `.venv/bin/python -m tests.preview_demo` | [Panneau flottant](tests/preview_demo.py) avec une image et un déplacement entre bureaux simulés. |

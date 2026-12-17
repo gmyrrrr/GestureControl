@@ -5,7 +5,6 @@ import math
 import cv2
 import numpy as np
 
-from ..hand_tracking import clamp
 from .base import Intent
 
 CUBE = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
@@ -53,6 +52,7 @@ def project(frame, shape, center, scale, yaw, pitch, roll):
 class Cube(Intent):
     state = None
     index = 0
+    zoom = 1.0
 
     def reset(self):
         super().reset()
@@ -61,7 +61,11 @@ class Cube(Intent):
 
     @property
     def detail(self):
-        return SHAPES[self.index][0]
+        return (
+            f"{SHAPES[self.index][0]} · ×{self.zoom:.2f}"
+            if self.zoom != 1
+            else SHAPES[self.index][0]
+        )
 
     def advance(self):
         self.index = (self.index + 1) % len(SHAPES)
@@ -69,6 +73,11 @@ class Cube(Intent):
         return self.detail
 
     def key(self, key, armed, root, shape):
+        keys = self.cfg["keys"]
+        if key in keys["increase"] + keys["decrease"]:
+            factor = self.cfg["cube"]["zoom_factor"]
+            self.zoom *= factor if key in keys["increase"] else 1 / factor
+            return self.detail
         if key == self.cfg["keys"]["shape"]:
             return self.advance()
 
@@ -90,7 +99,7 @@ class Cube(Intent):
             center = (a[8, :2] + b[8, :2]) / 2
             d = b[8, :2] - a[8, :2]
             c = self.cfg["cube"]
-            size = clamp(np.linalg.norm(d) * c["scale"], c["minimum"], c["maximum"])
+            size = max(np.linalg.norm(d) * c["scale"], c["minimum"])
             self.state = (
                 center,
                 size,
@@ -103,7 +112,6 @@ class Cube(Intent):
 
     def render(self, image):
         h, w = image.shape[:2]
-        project(
-            image, self.index, *(self.state or ((w / 2, h / 2), 200.0, 0.5, 0.4, 0.0))
-        )
+        center, scale, *angles = self.state or ((w / 2, h / 2), 200.0, 0.5, 0.4, 0.0)
+        project(image, self.index, center, scale * self.zoom, *angles)
         return image

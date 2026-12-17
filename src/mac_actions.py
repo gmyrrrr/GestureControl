@@ -19,15 +19,12 @@ class Mac:
             self.gui = pyautogui
             self.gui.PAUSE = 0
             self.gui.FAILSAFE = True
-        try:
-            from Quartz import AXIsProcessTrusted
+        from Quartz import CGPreflightPostEventAccess
 
-            if not AXIsProcessTrusted():
-                raise PermissionError(
-                    "Accessibility permission missing (Terminal or launcher)"
-                )
-        except ImportError:
-            pass
+        if not CGPreflightPostEventAccess():
+            raise PermissionError(
+                "Autoriser le lanceur Python dans Réglages > Confidentialité et sécurité > Accessibilité"
+            )
         return self.gui
 
     @staticmethod
@@ -77,8 +74,26 @@ class Mac:
         return "SENT scroll (app response not verified)"
 
     def desktop(self, d):
-        self.ready().hotkey("ctrl", "right" if d > 0 else "left")
-        return "Raccourci envoyé · bureau " + ("suivant" if d > 0 else "précédent")
+        import Quartz as Q
+
+        self.ready().failSafeCheck()
+        # Les touches fléchées macOS portent explicitement le modificateur Ctrl.
+        code = 124 if d > 0 else 123
+        for down in (True, False):
+            event = Q.CGEventCreateKeyboardEvent(None, code, down)
+            Q.CGEventSetFlags(
+                event,
+                Q.kCGEventFlagMaskControl
+                | Q.kCGEventFlagMaskSecondaryFn
+                | Q.kCGEventFlagMaskNumericPad,
+            )
+            Q.CGEventPost(Q.kCGHIDEventTap, event)
+        return (
+            "Ctrl + "
+            + ("→" if d > 0 else "←")
+            + " envoyé · bureau "
+            + ("droit" if d > 0 else "gauche")
+        )
 
     def open_codex(self, root):
         cli = (

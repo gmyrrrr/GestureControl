@@ -9,6 +9,7 @@ from .capture import capture
 from .controller import Controller
 from .mac_actions import Mac
 from .paths import LOG
+from .preview import SpacePreview
 from .settings import load
 from .studio import Studio
 
@@ -24,6 +25,7 @@ def main():
     root = tk.Tk()
     frames, keys, done = Queue(1), Queue(), Event()
     view = Studio(root, ctrl, keys.put)
+    preview = SpacePreview(root, ctrl.cfg["window"])
     worker = Thread(target=capture, args=(ctrl, frames, keys, done), daemon=True)
 
     def key(event):
@@ -41,13 +43,16 @@ def main():
             pass
         else:
             if isinstance(item, Exception):
+                preview.hide()
                 view.canvas.delete("all")
                 view.canvas.create_text(
                     32, 64, anchor="nw", text=str(item), fill="white", width=640
                 )
             else:
                 image, frame, view.ctrl, fps = item
-                view.show(image, frame, fps)
+                preview.update(image, frame, view.ctrl)
+                if not preview.away or not preview.cfg["preview"]:
+                    view.show(image, frame, fps)
         finally:
             root.after(ctrl.cfg["window"]["refresh_ms"], tick)
 
@@ -57,10 +62,12 @@ def main():
         NSActivityUserInitiatedAllowingIdleSystemSleep, "Suivi gestuel de la caméra"
     )
     try:
+        root.after_idle(preview.locate)
         worker.start()
         root.after(1, tick)
         root.mainloop()
     finally:
         done.set()
+        preview.close()
         worker.join(timeout=2)
         info.endActivity_(activity)

@@ -1,6 +1,6 @@
 # Guide des gestes
 
-Départ en dessin. Montrer uniquement la main gauche pendant 0,65 s sans
+Démarrage en mode 1, souris et bureaux, fenêtre agrandie. Montrer uniquement la main gauche pendant 0,65 s sans
 pincer. Le mode est directement opérationnel, sans geste d’activation.
 Le panneau affiche les doigts détectés à gauche (G) et à droite (D).
 La caméra inverse les mains. navigation.swap_hands vaut true pour compenser.
@@ -59,7 +59,22 @@ toutes les 0,38 à 0,095 s selon la distance.
 
 **Naviguer.** Pour changer d’onglet, partir du milieu et balayer horizontalement
 avec deux doigts. Relâcher entre deux balayages. Balayer horizontalement la
-main ouverte pour changer de bureau (Ctrl+flèche).
+main ouverte pour changer de bureau. Vers la droite, le geste demande le
+bureau de gauche et vers la gauche, celui de droite. Le déplacement horizontal
+doit couvrir au moins 9,5 % de la largeur du cadre en 0,65 s. Une jauge jaune
+indique la progression. Attendre 0,85 s entre deux balayages.
+
+Sur les autres bureaux, un aperçu caméra en haut à droite affiche les doigts
+détectés, le mode en cours de sélection et le retour de la dernière action.
+Les clics passent à travers cet aperçu. Au retour sur le bureau de Gesture
+Studio, il disparaît et la fenêtre principale reprend la surface disponible.
+Pour couper cet aperçu, passer `window.preview` à `false` et redémarrer.
+
+Si la jauge se remplit mais que le bureau reste le même, vérifier qu’il existe
+un bureau dans le sens demandé. Tester Ctrl + flèche gauche ou droite au clavier.
+Vérifier les raccourcis Mission Control dans les réglages Clavier de macOS
+et le droit Accessibilité du lanceur Python. Après correction, sélectionner
+de nouveau le mode 1.
 
 ### Shazam
 
@@ -96,6 +111,9 @@ Montrer les cinq doigts de la main gauche, pouce écarté. En cas de confusion
 avec Shazam, montrer seulement le poing gauche pendant 0,65 s, ou taper 5.
 
 Déplacer, écarter et incliner les deux index pour manipuler la forme.
+Le zoom suit toute la distance entre les doigts. Les touches + et − multiplient
+ou divisent le zoom par 1,25 sans plafond prédéfini. Une forme très agrandie
+peut sortir du cadre. Réduire le zoom pour la retrouver.
 Pour changer de forme, pincer le pouce et l’index droits, les séparer puis
 pincer à nouveau. Espacer les deux fermetures de 0,16 à 0,72 s. La touche N
 produit le même effet. Le cycle est **cube → pyramide → octaèdre → cube**.
@@ -107,13 +125,20 @@ devant la paume et garder le bout des doigts visible. Le tracé commence après
 deux images consécutives, en conservant le premier point. La profondeur estimée
 permet de rejeter une superposition de doigts éloignés. Pour traverser la page
 sans écrire, séparer les doigts avant de bouger. Une brève perte du suivi
-peut reprendre le même trait si le doigt réapparaît tout près.
-Maintenir la pince immobile 0,6 s au bout d’une ligne ou d’un cercle pour
+peut reprendre le même trait si le doigt réapparaît tout près dans les 0,32 s.
+Une ouverture nette des doigts termine le trait. Pour un cercle, parcourir
+au moins 82 % d’un tour et maintenir la pince près du point de départ.
+Maintenir la pince immobile 0,48 s au bout d’une ligne ou d’un cercle pour
 régulariser le trait, puis relâcher. Balayer horizontalement avec la paume
 droite ouverte sur 16 % du cadre en moins de 0,48 s pour tout effacer.
 U restaure les traits après un effacement.
 Pour les autres outils, utiliser la main droite. Index et majeur
-pendant 0,18 s pour gommer. Index et auriculaire pendant 0,45 s pour passer
+droits levés pendant 0,18 s pour gommer. Pendant ce geste, écarter le pouce et
+l’index gauches pour agrandir la gomme, les rapprocher pour la réduire (12 à
+155 px). Le diamètre est affiché et conservé quand on retire la main gauche.
+La main gauche n’écrit pas pendant le réglage. Relâcher sa pince avant de
+reprendre le dessin. Une seule pression sur U annule tout le passage de gomme.
+Index et auriculaire pendant 0,45 s pour passer
 à la couleur suivante. Relâcher avant de recommencer.
 
 ## Clavier de secours dans la fenêtre active

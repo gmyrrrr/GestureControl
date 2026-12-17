@@ -30,6 +30,13 @@ def load(path=CONFIG):
         and 0 <= t["side_bias"] < 1
         and 0 <= n["thumb_margin"] < n["thumb_spread"]
         and d["depth_limit"] > 0
+        and d["occlusion_seconds"] > 0
+        and 0 < d["eraser_min"] <= d["eraser_max"]
+        and 0 <= d["eraser_span"][0] < d["eraser_span"][1]
+        and 0 < d["circle_turns"] <= 1
+        and d["circle_gap"] > 0
+        and cfg["cube"]["zoom_factor"] > 1
+        and 200 <= cfg["window"]["preview_width"] <= 640
         and d["bridge_ratio"] > 0
         and type(d["confirm_frames"]) is int
         and d["confirm_frames"] >= 1

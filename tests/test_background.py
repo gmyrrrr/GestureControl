@@ -56,5 +56,5 @@ class BackgroundTests(unittest.TestCase):
                 Queue(),
             )
         first, second = ctrl.mac.desktop.call_args_list
-        self.assertGreater(first.args[0], 0)
-        self.assertLess(second.args[0], 0)
+        self.assertLess(first.args[0], 0)
+        self.assertGreater(second.args[0], 0)

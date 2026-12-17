@@ -36,6 +36,7 @@ class Frame:
     left: object = None
     left_pose: str = "----"
     left_draw: bool = False
+    camera: object = None
 
 
 class Controller:
@@ -186,7 +187,9 @@ class Controller:
             )
         else:
             self.left_pinch = False
-        if self.navigate(f):
+        if drawing and self.intent.erasing and f.hand is None:
+            f.left_draw = False
+        elif self.navigate(f):
             self.intent.reset()
             return f
         if f.hand is not None:

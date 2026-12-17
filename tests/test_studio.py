@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -18,6 +18,7 @@ class StudioTests(unittest.TestCase):
     def setUp(self):
         self.mac = Mock()
         self.ctrl = Controller(load(), self.mac)
+        self.ctrl.select("2")
         self.image = np.zeros((200, 250, 3), np.uint8)
 
     def step(self, t, pose, pinch=False, x=100):
@@ -107,8 +108,16 @@ class StudioTests(unittest.TestCase):
         gui.click.assert_called_once_with(220, 110)
         mac.tabs(-1, self.ctrl.cfg["mouse"])
         gui.hotkey.assert_called_once_with("ctrl", "shift", "tab")
-        mac.desktop(1)
-        gui.hotkey.assert_called_with("ctrl", "right")
+        import Quartz as Q
+
+        with patch.object(Q, "CGEventPost") as post:
+            mac.desktop(1)
+            self.assertEqual(post.call_count, 2)
+            event = post.call_args.args[1]
+            self.assertEqual(
+                Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode), 124
+            )
+            self.assertTrue(Q.CGEventGetFlags(event) & Q.kCGEventFlagMaskControl)
 
     def test_no_accidental_clear(self):
         self.step(0, "1000", True)
